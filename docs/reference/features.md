@@ -227,13 +227,48 @@ Emendas parlamentares PIX (transferencias especiais).
 | `tce_rs` | Rio Grande do Sul | 5 | Educacao, saude, gestao fiscal (LRF) |
 | `tce_sc` | Santa Catarina | 2 | Municipios, unidades gestoras |
 | `tce_pe` | Pernambuco | 5 | Licitacoes, contratos, despesas, fornecedores |
-| `tce_ce` | Ceara | 4 | Municipios, licitacoes, contratos, empenhos |
+| `tce_ce` | Ceara | 4 | Municipios, licitacoes, contratos com contratado, empenhos (SIM 2.0) |
 | `tce_rn` | Rio Grande do Norte | 5 | Jurisdicionados, licitacoes, contratos |
 | `tce_pi` | Piaui | 5 | Prefeituras, despesas, receitas |
 | `tce_to` | Tocantins | 3 | Processos, pautas de sessoes |
 | `tce_es` | Espirito Santo | 4 | Licitacoes, contratos, contratacoes, obras |
 
 **Chave:** Nenhuma (todas)
+
+---
+
+### `transparencia_municipios` — Transparencia Municipal e Estadual (24 tools)
+
+Descoberta dinamica e consulta unificada para os 5.571 municipios brasileiros e 27 UFs (30 conectores nativos de APIs municipais + extrator HTML sem browser cobrindo 4.789 portais municipais / 85,96%, com fallback via TCEs, SICONFI e PNCP via motor Go stdlib).
+
+| Tool | Descricao |
+|------|-----------|
+| `transparencia_municipios_buscar_municipios` | Busca municipios por nome, UF ou codigo IBGE |
+| `transparencia_municipios_buscar_por_cnpj` | Localiza municipio pelo CNPJ da prefeitura |
+| `transparencia_municipios_listar_estados` | Lista UFs, portais estaduais e TCEs |
+| `transparencia_municipios_conectar_municipio` | Dossie completo de transparencia do municipio |
+| `transparencia_municipios_conectar_estado` | Dossie de transparencia e TCE do estado |
+| `transparencia_municipios_descobrir_portal_municipio` | Descobre plataforma e URL ativa do portal municipal |
+| `transparencia_municipios_consultar_servidores_municipio` | Servidores e remuneracao com CPF mascarado (LGPD) |
+| `transparencia_municipios_consultar_despesas_municipio` | Despesas, empenhos, liquidacoes e pagamentos |
+| `transparencia_municipios_consultar_receitas_municipio` | Receitas previstas e arrecadadas |
+| `transparencia_municipios_consultar_licitacoes_municipio` | Editais e processos licitatorios |
+| `transparencia_municipios_consultar_contratos_municipio` | Contratos administrativos vigentes e historicos |
+| `transparencia_municipios_consultar_diarias_municipio` | Diarias e passagens concedidas |
+| `transparencia_municipios_consultar_obras_municipio` | Obras publicas, situacao e valores |
+| `transparencia_municipios_consultar_convenios_municipio` | Convenios e repasses firmados |
+| `transparencia_municipios_consultar_legislacao_municipio` | Leis, decretos e atos normativos municipais |
+| `transparencia_municipios_consultar_concursos_municipio` | Concursos publicos e processos seletivos |
+| `transparencia_municipios_consultar_detalhe_servidor_municipio` | Holerite e verbas detalhadas de servidor |
+| `transparencia_municipios_consultar_transparencia_completa` | Auditoria completa multi-modulo do municipio |
+| `transparencia_municipios_consultar_fiscal` | Dados fiscais SICONFI (DCA, RREO, RGF) |
+| `transparencia_municipios_consultar_entregas` | Extrato de entregas da LRF no SICONFI |
+| `transparencia_municipios_pesquisar_transparencia` | Pesquisa textual em bases municipais |
+| `transparencia_municipios_comparar_transparencia` | Comparativo fiscal e de portais entre municipios |
+| `transparencia_municipios_estatisticas_nacionais` | Estatisticas de cobertura nacional e por plataforma |
+| `transparencia_municipios_listar_municipios_megasoft` | Lista municipios integrados via Megasoft |
+
+**Chave:** Nenhuma
 
 ---
 
@@ -347,6 +382,23 @@ Estacoes hidrologicas, telemetria (chuva, vazao, nivel), reservatorios.
 | `ana_monitorar_reservatorios` | Monitoramento de reservatorios (SAR/ANA) |
 
 **Chave:** Nenhuma
+
+---
+
+### `mapbiomas_alerta` — MapBiomas Alerta (4 tools)
+
+Alertas validados de supressao de vegetacao nativa: area em hectares, data de deteccao, sobreposicao com APP, Reserva Legal, Unidade de Conservacao e Terra Indigena, embargos, autorizacoes e imoveis do CAR cruzados.
+
+| Tool | Descricao |
+|------|-----------|
+| `mapbiomas_alerta_listar_territorios` | Territorios (municipio, estado, UC, TI) e seus codigos |
+| `mapbiomas_alerta_buscar_alertas` | Alertas por territorio, periodo, area e cruzamentos |
+| `mapbiomas_alerta_consultar_alerta` | Dossie completo de um alerta pelo codigo |
+| `mapbiomas_alerta_buscar_alertas_por_car` | Alertas associados a um imovel rural (CAR) |
+
+**Chave:** Obrigatoria — conta gratuita em [plataforma.alerta.mapbiomas.org/sign-up](https://plataforma.alerta.mapbiomas.org/sign-up). Configure `MAPBIOMAS_EMAIL` e `MAPBIOMAS_PASSWORD`.
+
+> Alerta e deteccao validada por equipe tecnica, nao laudo pericial. As areas de sobreposicao nao devem ser somadas e a ausencia de alerta nao prova ausencia de supressao.
 
 ---
 
@@ -658,6 +710,27 @@ CEP, CNPJ, DDD, bancos, cambio, FIPE, feriados, PIX, ISBN, NCM.
 | `brasilapi_consultar_registro_br` | Dominios .br |
 
 **Chave:** Nenhuma
+
+---
+
+### `cpfcnpj`: CPF.CNPJ (6 tools)
+
+Cadastro de CNPJ com QSA, situacao cadastral e inscricoes estaduais, via CPF.CNPJ
+(terceiro privado, pago). Fonte opcional, desligada por padrao: sem `CPFCNPJ_TOKEN`
+a feature nem e montada. CPF de responsavel e de socios pessoa natural sai
+mascarado por padrao (respeita `MCP_BRASIL_LGPD_ALLOW_PII`). Nao substitui a
+`brasilapi`, que continua como fonte gratuita de CNPJ.
+
+| Tool | Descricao |
+|------|-----------|
+| `cpfcnpj_validar_documento` | Valida CPF/CNPJ local (sem rede, sem custo); aceita CNPJ alfanumerico |
+| `cpfcnpj_consultar_cnpj` | Cadastro de CNPJ (pacote 5, ou 6 com `completo=True`) |
+| `cpfcnpj_situacao_cnpj` | Situacao cadastral, porte e inicio de atividades (pacote 6) |
+| `cpfcnpj_qsa_cnpj` | Quadro de socios com documento mascarado (pacote 6) |
+| `cpfcnpj_inscricoes_estaduais` | Inscricoes estaduais por UF (pacote 16) |
+| `cpfcnpj_saldo` | Saldo de creditos de um pacote (gratuito) |
+
+**Chave:** Opcional, [cadastro na CPF.CNPJ](https://www.cpfcnpj.com.br/dev/) (terceiro privado, consultas pagas)
 
 ---
 

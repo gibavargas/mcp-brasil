@@ -19,12 +19,20 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+from collections import defaultdict
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 
 from mcp_brasil.exceptions import HttpClientError
-from mcp_brasil.settings import HTTP_BACKOFF_BASE, HTTP_MAX_RETRIES, HTTP_TIMEOUT, USER_AGENT
+from mcp_brasil.settings import (
+    HTTP_BACKOFF_BASE,
+    HTTP_MAX_CONCURRENCY_PER_HOST,
+    HTTP_MAX_RETRIES,
+    HTTP_TIMEOUT,
+    USER_AGENT,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +44,16 @@ for _var in ("NO_PROXY", "no_proxy"):
 
 # Status codes that trigger a retry
 _RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
+
+_host_semaphores: dict[str, asyncio.Semaphore] = defaultdict(
+    lambda: asyncio.Semaphore(HTTP_MAX_CONCURRENCY_PER_HOST)
+)
+
+
+def _get_semaphore(url: str) -> asyncio.Semaphore:
+    parsed = urlparse(url)
+    host = parsed.hostname or "unknown"
+    return _host_semaphores[host]
 
 
 def create_client(
@@ -68,9 +86,23 @@ def create_client(
     )
 
 
+def _parse_json_response(response: httpx.Response, url: str) -> Any:
+    """Parse JSON from an HTTP response, handling empty/204 bodies cleanly."""
+    if response.status_code == 204 or not response.content.strip():
+        return None
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise HttpClientError(
+            f"Invalid JSON response from {url} (HTTP {response.status_code}): "
+            f"{response.text[:200]}"
+        ) from exc
+
+
 async def http_get(
     url: str,
     *,
+    client: httpx.AsyncClient | None = None,
     params: dict[str, Any] | None = None,
     headers: dict[str, str] | None = None,
     timeout: float | None = None,
@@ -89,18 +121,36 @@ async def http_get(
         max_retries: Max retry attempts. Default: settings.HTTP_MAX_RETRIES.
 
     Returns:
-        Parsed JSON response.
+        Parsed JSON response, or None for HTTP 204 / empty body.
 
     Raises:
-        HttpClientError: On non-retryable errors or exhausted retries.
+        HttpClientError: On non-retryable errors, invalid JSON, or exhausted retries.
     """
     retries = max_retries if max_retries is not None else HTTP_MAX_RETRIES
     last_error: Exception | None = None
 
-    async with create_client(timeout=timeout, headers=headers) as client:
+    # If a shared lifespan client is provided, use it without context manager
+    # but still apply per-request headers and timeout
+    import contextlib
+
+    cm = (
+        contextlib.nullcontext(client)
+        if client
+        else create_client(timeout=timeout, headers=headers)
+    )
+
+    async with cm as c:
         for attempt in range(retries + 1):
             try:
-                response = await client.get(url, params=params)
+                req_kwargs: dict[str, Any] = {"params": params}
+                if client:
+                    if headers:
+                        req_kwargs["headers"] = headers
+                    if timeout is not None:
+                        req_kwargs["timeout"] = httpx.Timeout(timeout)
+
+                async with _get_semaphore(url):
+                    response = await c.get(url, **req_kwargs)
 
                 if response.status_code in _RETRYABLE_STATUS_CODES:
                     if attempt < retries:
@@ -122,7 +172,7 @@ async def http_get(
                     )
 
                 response.raise_for_status()
-                return response.json()
+                return _parse_json_response(response, url)
 
             except httpx.HTTPStatusError as exc:
                 raise HttpClientError(
@@ -150,6 +200,7 @@ async def http_get(
 async def http_post(
     url: str,
     *,
+    client: httpx.AsyncClient | None = None,
     json_body: Any | None = None,
     params: dict[str, Any] | None = None,
     headers: dict[str, str] | None = None,
@@ -169,18 +220,34 @@ async def http_post(
         max_retries: Max retry attempts. Default: settings.HTTP_MAX_RETRIES.
 
     Returns:
-        Parsed JSON response.
+        Parsed JSON response, or None for HTTP 204 / empty body.
 
     Raises:
-        HttpClientError: On non-retryable errors or exhausted retries.
+        HttpClientError: On non-retryable errors, invalid JSON, or exhausted retries.
     """
     retries = max_retries if max_retries is not None else HTTP_MAX_RETRIES
     last_error: Exception | None = None
 
-    async with create_client(timeout=timeout, headers=headers) as client:
+    import contextlib
+
+    cm = (
+        contextlib.nullcontext(client)
+        if client
+        else create_client(timeout=timeout, headers=headers)
+    )
+
+    async with cm as c:
         for attempt in range(retries + 1):
             try:
-                response = await client.post(url, json=json_body, params=params)
+                req_kwargs: dict[str, Any] = {"json": json_body, "params": params}
+                if client:
+                    if headers:
+                        req_kwargs["headers"] = headers
+                    if timeout is not None:
+                        req_kwargs["timeout"] = httpx.Timeout(timeout)
+
+                async with _get_semaphore(url):
+                    response = await c.post(url, **req_kwargs)
 
                 if response.status_code in _RETRYABLE_STATUS_CODES:
                     if attempt < retries:
@@ -201,7 +268,7 @@ async def http_post(
                     )
 
                 response.raise_for_status()
-                return response.json()
+                return _parse_json_response(response, url)
 
             except httpx.HTTPStatusError as exc:
                 raise HttpClientError(

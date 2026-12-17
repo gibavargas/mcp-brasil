@@ -242,11 +242,11 @@ Este documento descreve, fonte por fonte, a licença declarada e as restrições
   - **IBGE**: malha territorial oficial (5.571 municípios/unidades territoriais), códigos IBGE e coordenadas
   - **SICONFI (Secretaria do Tesouro Nacional)**: CNPJs oficiais das prefeituras, populações oficiais, Declaração de Contas Anuais (DCA), RREO, Relatório de Gestão Fiscal (RGF / despesa com pessoal LRF) e Extrato de Entregas da LRF
   - **PNCP (Portal Nacional de Contratações Públicas)**: editais, licitações e contratos municipais por CNPJ da Prefeitura (Lei 14.133/2021)
-  - **Portais Municipais Diretos (Descoberta Dinâmica)**: conectores nativos em Go para APIs abertas padronizadas de portais municipais (Quasar `/publico/*` — servidores, despesas, receitas, licitações, contratos; Fiorilli SCPI `/VersaoJson/*`), com detecção de plataformas HTML e bloqueios anti-bot
-  - **Tribunais de Contas (TCEs/TCMs)**: todos os 27 TCEs e tribunais municipais, com APIs abertas integradas para servidores/despesas/receitas no **TCE-PI** (224 municípios), **TCE-CE SIM** (184 municípios, incluindo folha salarial) e **TCE-SP** (645 municípios, despesas e receitas)
+  - **Portais Municipais Diretos (Catálogo Nacional Verificado + Descoberta Dinâmica + Conector HTML)**: catálogo embutido com **2.183 municípios (`39,19%`) em 26 UFs** e **28 plataformas** com APIs JSON/XML abertas estritamente validadas, somado ao catálogo embutido de **2.606 portais municipais HTML (`46,78%`) sem API estruturada** consultáveis diretamente via descoberta de subpáginas e extração de tabelas HTML ([`html_portal.go`](pkg/transparencia/html_portal.go)) — totalizando **4.789 portais municipais diretamente consultáveis (`85,96%`)**, além de conectores nativos em Go para **Betha Cloud** (`/api/busca-textual`, 501 verificados), **Elotech Gestão Pública** (`/portaltransparencia-api` OpenAPI 3.0, 362), **Megasoft MegaAdmWeb** (11 módulos, 268), **IPM / Atende.Net** (`/api/WCPDadosAbertos`, `/api/transparencia-pessoal-funcionarios`, 162), **Assesi Transparência** (`dadosabertosexportar.php`, 152), **Aspec Governo Transparente** (`/transparencia/api/v1/json`, 114), **GovBR / Pronim Cidade360** (`/dadosabertos/swagger/v1`, 95), **Fácil Transparência** (`DataTables JSON`, 68), **Ágili Blue** (`/api/`, 61), **TopSolutions RN** (`apitransparencia`, 60), **E&L PortalTP** (`/api/transparencia.asmx`, 44), **Publicsoft** (`/api/v1/`, 43), **Fator Sistemas** (`imprimir.php?tipodoc=JSON`, 35), **Memory / OpenKnowledge** (`/openknowledge/lai`, 35), **NúcleoGov** (`/api/`, 34), **Fiorilli SCPI** (`/VersaoJson/`, 33), **CittaWeb** (`/transparencia/api/public`, 19), **Centi Soluções** (`/portal/`, 17), **Quasar** (`/publico/*`, 14), **SMARAPD PAI** (`/paiportalserver/DadosAbertos`, 13), **TomeConta** (`apiDados.ashx`, 13), **Equiplano Cloud** (`api.equiplano.cloud/transparencia`, 11), **Sonner GRP** (`/GRP/pic/api`, 8), **Coplan** (`/servlet/api_consulta`, 8), **GeoSiap** (`/portal-transparencia/api`, 8), **InfBr / Netuse** (`pe_remuneracao_servidores_ajax.php`, 3), **Multi24h XML** (`webservices`, 1), **Thema API Gateway** (`/infra/apigw/transparencia`, 1), **Diretório Digital (SisTP)** e **e-Pública** (`/rest/{alias}/*/listAll`). Os demais portais protegidos por WAF/anti-bot ou offline não são contornados, mantendo fallback nacional universal via TCEs/TCMs, SICONFI e PNCP.
+  - **Tribunais de Contas (TCEs/TCMs)**: todos os 27 TCEs e tribunais municipais, com APIs abertas integradas para dados municipais no **TCE-PI** (224), **TCE-CE SIM** (184), **TCE-SP** (645), **TCE-RS** (497), **TCE-PR** (399, SIOPE), **TCE-PE** (184), **TCE-RN** (167), **TCE-RJ** (92), **TCE-SC** (295), **TCE-TO** (139) e **TCE-PA** (144), além de conectores institucionais para TCE-MS e TCE-SE
   - **ATRICON**: Radar Nacional da Transparência Pública
 - **Licença**: Dados Abertos Governamentais / LAI (Lei 12.527/2011) / LC 131/2009 / Lei 14.133/2021
-- **Atribuição**: "IBGE / Tesouro Nacional (SICONFI) / PNCP / Tribunais de Contas (TCE-PI, TCE-CE, TCE-SP e demais TCEs/TCMs) / ATRICON / Portais Municipais da Transparência"
+- **Atribuição**: "IBGE / Tesouro Nacional (SICONFI) / PNCP / Tribunais de Contas (TCEs/TCMs) / ATRICON / Portais Municipais da Transparência"
 
 **Disclaimer obrigatório (LGPD):**
 > Consultas a servidores públicos municipais exibem apenas dados funcionais e remuneratórios públicos nos termos da LAI e **sempre mascaram CPFs** (`***.XXX.XXX-**`). Portais protegidos por autenticação ou verificação anti-bot/CAPTCHA não são contornados.
@@ -291,6 +291,17 @@ Este documento descreve, fonte por fonte, a licença declarada e as restrições
 - **Origem**: Agência Nacional do Petróleo
 - **Licença**: open data; atribuição
 
+### 7.7. `cpfcnpj` (cpfcnpj.com.br, terceiro privado, pago, opcional)
+
+- **Origem**: CPF.CNPJ (ALAS Tecnologia LTDA), terceiro privado; dados de CNPJ em tempo real a partir da Receita Federal e fontes oficiais. Não é fonte oficial da Receita.
+- **Licença**: Termos de uso próprios da plataforma (cadastro, consultas pagas por requisição). Consulte https://www.cpfcnpj.com.br/dev/
+- **Risco**: Médio. Terceiro pode mudar termos, preços ou encerrar o serviço; o token é atrelado ao IP da conta; as consultas geram custo.
+- **Base legal e PII (LGPD)**: os pacotes de CNPJ podem expor CPF de responsável e de sócios pessoa natural. O consumo desses dados exige base legal e finalidade legítima (art. 7, e art. 11 para dados sensíveis) e o princípio da minimização. Esta fonte MASCARA por padrão o CPF de responsável e de sócios pessoa natural, respeitando `MCP_BRASIL_LGPD_ALLOW_PII` (escopo `cpfcnpj`); CNPJ de sócio pessoa jurídica não é dado pessoal e sai inteiro. A responsabilidade pelo tratamento a jusante é do integrador.
+- **Atribuição**: citar CPF.CNPJ (cpfcnpj.com.br) como origem dos dados de CNPJ quando esta fonte for usada.
+
+**Disclaimer obrigatório:**
+> Consultas de CNPJ via CPF.CNPJ (cpfcnpj.com.br): **terceiro privado**, pago e opcional, desligado por padrão. NÃO é fonte oficial da Receita Federal.
+
 ---
 
 ## 8. Geografia, Estatística — Baixo Risco
@@ -329,6 +340,16 @@ Este documento descreve, fonte por fonte, a licença declarada e as restrições
 
 - **Origem**: Instituto Brasileiro do Meio Ambiente
 - **Licença**: open data; atribuição
+
+### 10.4. `mapbiomas_alerta` — MapBiomas Alerta
+
+- **Origem**: MapBiomas (Rede de Monitoramento de Alertas de Supressão de Vegetação Nativa)
+- **Licença**: termos de uso próprios; acesso mediante conta cadastrada (API GraphQL autenticada)
+- **Atribuição**: MapBiomas Alerta
+- **Restrição**: os alertas são detecções de supressão de vegetação nativa validadas por equipe técnica, **sem avaliação de legalidade ou responsabilidade**; as áreas de sobreposição entre camadas **não devem ser somadas**; a ausência de alerta **não comprova** ausência de supressão.
+
+**Disclaimer obrigatório:**
+> Dados do MapBiomas Alerta são alertas de supressão de vegetação nativa, não laudo pericial nem decisão sobre regularidade. Não os utilize para imputar responsabilidade sem cotejo com outras fontes. Atribuição: MapBiomas Alerta. Consulte os termos de uso da plataforma antes de redistribuir.
 
 ---
 
@@ -382,6 +403,16 @@ Este documento descreve, fonte por fonte, a licença declarada e as restrições
 - **Origem**: BrasilAPI (projeto comunitário, brasilapi.com.br)
 - **Licença**: MIT
 - **Atribuição**: BrasilAPI
+
+### 14.1.1. `encontracep`
+
+- **Origem**: Encontra CEP (encontracep.com.br) — serviço privado e gratuito que combina DNE (Correios), CNEFE/Censo 2022 (IBGE), Censo Escolar (INEP) e CNES (Ministério da Saúde)
+- **Licença**: termos próprios publicados em https://encontracep.com.br/desenvolvedores/
+- **Atribuição**: obrigatória — crédito ao Encontra CEP e às fontes listadas, com link para a página da API (a tool já inclui a linha de fonte na resposta)
+- **Limite**: 60 requisições/minuto por IP (HTTP 429 com `Retry-After`)
+
+**Disclaimer obrigatório:**
+> Dados de endereçamento são referência; confirme informações críticas de entrega diretamente com os Correios.
 
 ### 14.2. `dados_gov_br` — catálogo dados.gov.br
 

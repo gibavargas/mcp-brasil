@@ -4,7 +4,7 @@
 
 # mcp-brasil
 
-**MCP Server para 70 fontes de dados públicas brasileiras**
+**MCP Server para 71 fontes de dados brasileiras**
 
 
 [![License: MIT (code)](https://img.shields.io/badge/code-MIT-yellow.svg)](LICENSE) [![Sources: see SOURCES.md](https://img.shields.io/badge/data-see%20SOURCES.md-blue)](SOURCES.md) [![AUP](https://img.shields.io/badge/use-ACCEPTABLE__USE.md-orange)](ACCEPTABLE_USE.md)
@@ -13,7 +13,7 @@
 
 Conecte AI agents (Claude, GPT, Copilot, etc.) a dados governamentais do Brasil — economia, legislação, transparência, judiciário, eleições, meio ambiente, saúde, educação, segurança pública, fiscal subnacional, aviação e mais.
 
-**66 APIs não requerem chave** · 4 usam chaves gratuitas (cadastro em 1 min)
+**66 APIs não requerem chave** · 4 usam chaves gratuitas (cadastro em 1 min) · 1 fonte premium opcional (terceiro privado, desligada por padrão)
 
 [Quick Start](#quick-start) · [Fontes de dados](#fontes-de-dados) · [Documentação](#documentação) · [Desenvolvimento](#desenvolvimento)
 
@@ -173,7 +173,7 @@ Conecte o server e faça perguntas em linguagem natural:
 | `tce_rj` | TCE-RJ — licitações, contratos, obras, penalidades, concessões | 7 |
 | `tce_rs` | TCE-RS — educação, saúde, gestão fiscal (LRF) | 5 |
 | `tce_pe` | TCE-PE — licitações, contratos, despesas, fornecedores | 5 |
-| `tce_ce` | TCE-CE — licitações, contratos, empenhos | 4 |
+| `tce_ce` | TCE-CE — licitações, contratos (com contratado), empenhos (SIM 2.0) | 4 |
 | `tce_es` | TCE-ES — licitações, contratos, obras públicas | 4 |
 | `tce_rn` | TCE-RN — jurisdicionados, licitações, contratos | 5 |
 | `tce_pi` | TCE-PI — prefeituras, despesas, receitas | 5 |
@@ -183,7 +183,7 @@ Conecte o server e faça perguntas em linguagem natural:
 | `spu_geo` | SPU GeoPortal — terrenos de marinha, acrescidos, marginais, ilhas federais, praias, manguezais e localização de imóveis da União | 4 |
 | `spu_imoveis` | Imóveis da União (Raio-X APF / Gov360) — busca por órgão, UF, município, regime e agregações institucionais | 4 |
 | `siconfi` | SICONFI/Tesouro Nacional — RREO, RGF, DCA e MSC de municípios/estados (LRF, LC 101) | 7 |
-| `transparencia_municipios` | Transparência e Servidores de todos os 5.570 Municípios e 27 UFs — descoberta de portais, folha/servidores, contracheque detalhado, diárias, obras, convênios, legislação, concursos, despesas, receitas, licitações, contratos, Megasoft Tecnologia (MegaAdmWeb), TCEs/TCMs, SICONFI (DCA/RREO/RGF) e PNCP (Go Engine) | 24 |
+| `transparencia_municipios` | Transparência e Servidores de todos os 5.570 Municípios e 27 UFs — catálogo nacional com **2.183 portais via API aberta (`39,19%`)** + **2.606 portais HTML sem API estruturada (`46,78%`)** (**4.789 portais municipais consultáveis / `85,96%`**) com descoberta dinâmica em **30 conectores + extrator genérico de tabelas/links HTML** (**Betha Cloud, Elotech, Megasoft, IPM/Atende.Net, Assesi, Aspec, GovBR/Cidade360, Fácil Transparência, Ágili, TopSolutions RN, E&L PortalTP, Publicsoft, Fator Sistemas, Memory/OpenKnowledge, NúcleoGov, Fiorilli, CittaWeb, Centi, Quasar, SMARAPD PAI, TomeConta, Equiplano Cloud, Sonner GRP, Coplan, GeoSiap, InfBr/Netuse, Multi24h XML, Thema, Diretório Digital/SisTP, e-Pública e Portais HTML**) + fallback universal TCEs/TCMs, SICONFI e PNCP (Go Engine) | 24 |
 | `mj` | MJSP (CKAN) — SINESP, INFOPEN, PROCONs/Sindec, armas, sistema prisional | 4 |
 
 
@@ -208,6 +208,7 @@ Conecte o server e faça perguntas em linguagem natural:
 | `inpe` | INPE — focos de queimadas, desmatamento DETER/PRODES | 4 |
 | `ana` | ANA — estações hidrológicas, telemetria, reservatórios | 3 |
 | `ibama` | IBAMA (CKAN) — autos de infração, CTF/APP, TCFA, biomas | 4 |
+| `mapbiomas_alerta` | MapBiomas Alerta — alertas validados de supressão de vegetação nativa (área, APP/RL/UC/TI, embargo, CAR cruzado) | 4 |
 
 ### Energia e Infraestrutura
 
@@ -269,6 +270,8 @@ Conecte o server e faça perguntas em linguagem natural:
 | Feature | Fonte | Tools |
 |---------|-------|:-----:|
 | `brasilapi` | BrasilAPI — CEP, CNPJ, DDD, bancos, câmbio, FIPE, PIX | 16 |
+| `cpfcnpj` | CPF.CNPJ (terceiro privado, pago, opcional): CNPJ com QSA, situação cadastral e inscrições estaduais | 6 |
+| `encontracep` | Encontra CEP — CEP com coordenadas, código IBGE, endereços do Censo 2022 e escolas/saúde próximas | 1 |
 | `dados_abertos` | Dados Abertos (dados.gov.br) — catálogo de datasets federais | 4 |
 | `diario_oficial` | Querido Diário + DOU — diários oficiais de 5.000+ cidades e da União | 11 |
 | `tabua_mares` | Tábua de Marés — previsão de marés para portos do litoral | 7 |
@@ -313,8 +316,11 @@ Ver [guia de Datasets locais](docs/guide/datasets.md) para detalhes de uso.
 | Portal da Transparência | Opcional | [Cadastro gratuito](https://portaldatransparencia.gov.br/api-de-dados/cadastrar-email) |
 | DataJud/CNJ | Opcional | [Cadastro gratuito](https://datajud-wiki.cnj.jus.br/api-publica/acesso) |
 | Anúncios Eleitorais (Meta) | Opcional | [Meta Ad Library API](https://www.facebook.com/ads/library/api/) |
+| MapBiomas Alerta | Obrigatória | [Cadastro gratuito](https://plataforma.alerta.mapbiomas.org/sign-up) |
 | brapi.dev (B3) | Opcional | [Token gratuito](https://brapi.dev/dashboard) para índices e múltiplas ações |
+| CPF.CNPJ | Opcional | [Cadastro](https://www.cpfcnpj.com.br/dev/) na CPF.CNPJ (terceiro privado, consultas pagas; token público de testes para experimentação) |
 | Todas as outras (62) | Nenhuma chave | — |
+
 
 Configure via variáveis de ambiente ou `.env`:
 
@@ -322,6 +328,8 @@ Configure via variáveis de ambiente ou `.env`:
 TRANSPARENCIA_API_KEY=sua-chave
 DATAJUD_API_KEY=sua-chave
 META_ACCESS_TOKEN=seu-token
+MAPBIOMAS_EMAIL=seu-email
+MAPBIOMAS_PASSWORD=sua-senha
 ```
 
 ## Configuração
@@ -331,6 +339,11 @@ META_ACCESS_TOKEN=seu-token
 | `TRANSPARENCIA_API_KEY` | — | Chave do Portal da Transparência |
 | `DATAJUD_API_KEY` | — | Chave do DataJud/CNJ |
 | `META_ACCESS_TOKEN` | — | Token da [Meta Ad Library API](https://www.facebook.com/ads/library/api/) |
+| `MCP_BRASIL_FEATURES` | — | Allowlist CSV de features a expor. Vazio = todas. Ex: `ibge,brasilapi,bacen` |
+| `MCP_BRASIL_FEATURES_DISABLED` | — | Denylist CSV de features a nao registrar. Tem precedencia sobre a allowlist |
+| `CPFCNPJ_TOKEN` | (nenhum) | Token da conta CPF.CNPJ (terceiro privado, opcional; sem ele a fonte fica desligada) |
+| `MAPBIOMAS_EMAIL` | — | E-mail da conta no MapBiomas Alerta |
+| `MAPBIOMAS_PASSWORD` | — | Senha da conta no MapBiomas Alerta |
 | `MCP_BRASIL_TOOL_SEARCH` | `bm25` | Modo de discovery: `bm25`, `code_mode` ou `none` |
 | `MCP_BRASIL_HTTP_TIMEOUT` | `30.0` | Timeout HTTP em segundos |
 | `MCP_BRASIL_HTTP_MAX_RETRIES` | `3` | Máximo de retentativas HTTP |
@@ -346,7 +359,7 @@ META_ACCESS_TOKEN=seu-token
 |--------|-----------|
 | [Quick Start](docs/guide/quickstart.md) | Instalação e configuração em 2 minutos |
 | [Arquitetura](docs/concepts/architecture.md) | Como o projeto funciona por dentro |
-| [Catálogo de Features](docs/reference/features.md) | Todas as 69 features e 525 tools |
+| [Catálogo de Features](docs/reference/features.md) | Todas as 71 features e 537 tools |
 | [Datasets locais (DuckDB)](docs/guide/datasets.md) | SIAPA + TSE 2014-2024 via SQL embedded |
 | [Smart Tools](docs/reference/smart-tools.md) | Meta-tools: planner, batch, discovery |
 | [Adicionando Features](docs/guide/adding-features.md) | Guia para contribuir com novas APIs |

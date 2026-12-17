@@ -14,18 +14,22 @@ import (
 // Engine é o motor de alta performance em Go para pesquisa e conexão de transparência
 // de todos os municípios e estados brasileiros.
 type Engine struct {
-	mu             sync.RWMutex
-	estados        []*Estado
-	municipios     []*Municipio
-	byIBGE         map[string]*Municipio
-	bySIAFI        map[string]*Municipio
-	byCNPJ         map[string]*Municipio
-	byUF           map[string][]*Municipio
-	estadosByUF    map[string]*Estado
-	estadosByCode  map[int]*Estado
-	muniNormIndex  []*indexedMuni
-	megasoftList   []MegasoftMunicipio
-	megasoftByIBGE map[string]MegasoftMunicipio
+	mu                sync.RWMutex
+	estados           []*Estado
+	municipios        []*Municipio
+	byIBGE            map[string]*Municipio
+	bySIAFI           map[string]*Municipio
+	byCNPJ            map[string]*Municipio
+	byUF              map[string][]*Municipio
+	estadosByUF       map[string]*Estado
+	estadosByCode     map[int]*Estado
+	muniNormIndex     []*indexedMuni
+	megasoftList      []MegasoftMunicipio
+	megasoftByIBGE    map[string]MegasoftMunicipio
+	portalCatalogList []PortalCatalogMunicipio
+	portalCatalogIBGE map[string]PortalCatalogMunicipio
+	portalHTMLList    []PortalHTMLMunicipio
+	portalHTMLIBGE    map[string]PortalHTMLMunicipio
 }
 
 type indexedMuni struct {
@@ -35,8 +39,12 @@ type indexedMuni struct {
 }
 
 var (
-	globalMegaMu     sync.RWMutex
-	globalMegaByIBGE = make(map[string]MegasoftMunicipio)
+	globalMegaMu           sync.RWMutex
+	globalMegaByIBGE       = make(map[string]MegasoftMunicipio)
+	globalPortalCatMu      sync.RWMutex
+	globalPortalCatByIBGE  = make(map[string]PortalCatalogMunicipio)
+	globalPortalHTMLMu     sync.RWMutex
+	globalPortalHTMLByIBGE = make(map[string]PortalHTMLMunicipio)
 )
 
 // LookupMegasoftByIBGE consulta o catálogo nacional embutido de portais Megasoft pelo código IBGE.
@@ -47,20 +55,40 @@ func LookupMegasoftByIBGE(codIBGE string) (MegasoftMunicipio, bool) {
 	return m, ok
 }
 
+// LookupPortalCatalogByIBGE consulta o catálogo nacional embutido de portais municipais verificados pelo código IBGE.
+func LookupPortalCatalogByIBGE(codIBGE string) (PortalCatalogMunicipio, bool) {
+	globalPortalCatMu.RLock()
+	defer globalPortalCatMu.RUnlock()
+	m, ok := globalPortalCatByIBGE[strings.TrimSpace(codIBGE)]
+	return m, ok
+}
+
+// LookupPortalHTMLByIBGE consulta o catálogo nacional embutido de portais municipais HTML (sem API estruturada) pelo código IBGE.
+func LookupPortalHTMLByIBGE(codIBGE string) (PortalHTMLMunicipio, bool) {
+	globalPortalHTMLMu.RLock()
+	defer globalPortalHTMLMu.RUnlock()
+	m, ok := globalPortalHTMLByIBGE[strings.TrimSpace(codIBGE)]
+	return m, ok
+}
+
 // NewEngine inicializa o motor carregando os dados oficiais embutidos de UFs e municípios.
 func NewEngine() (*Engine, error) {
 	e := &Engine{
-		estados:        make([]*Estado, 0, 27),
-		municipios:     make([]*Municipio, 0, 5571),
-		byIBGE:         make(map[string]*Municipio, 5571),
-		bySIAFI:        make(map[string]*Municipio, 5571),
-		byCNPJ:         make(map[string]*Municipio, 5571),
-		byUF:           make(map[string][]*Municipio, 27),
-		estadosByUF:    make(map[string]*Estado, 27),
-		estadosByCode:  make(map[int]*Estado, 27),
-		muniNormIndex:  make([]*indexedMuni, 0, 5571),
-		megasoftList:   make([]MegasoftMunicipio, 0, 256),
-		megasoftByIBGE: make(map[string]MegasoftMunicipio, 256),
+		estados:           make([]*Estado, 0, 27),
+		municipios:        make([]*Municipio, 0, 5571),
+		byIBGE:            make(map[string]*Municipio, 5571),
+		bySIAFI:           make(map[string]*Municipio, 5571),
+		byCNPJ:            make(map[string]*Municipio, 5571),
+		byUF:              make(map[string][]*Municipio, 27),
+		estadosByUF:       make(map[string]*Estado, 27),
+		estadosByCode:     make(map[int]*Estado, 27),
+		muniNormIndex:     make([]*indexedMuni, 0, 5571),
+		megasoftList:      make([]MegasoftMunicipio, 0, 256),
+		megasoftByIBGE:    make(map[string]MegasoftMunicipio, 256),
+		portalCatalogList: make([]PortalCatalogMunicipio, 0, 2200),
+		portalCatalogIBGE: make(map[string]PortalCatalogMunicipio, 2200),
+		portalHTMLList:    make([]PortalHTMLMunicipio, 0, 2500),
+		portalHTMLIBGE:    make(map[string]PortalHTMLMunicipio, 2500),
 	}
 
 	if err := e.loadEstados(); err != nil {
@@ -73,6 +101,14 @@ func NewEngine() (*Engine, error) {
 
 	if err := e.loadMegasoftMunicipios(); err != nil {
 		return nil, fmt.Errorf("falha ao carregar catálogo Megasoft: %w", err)
+	}
+
+	if err := e.loadPortaisMunicipais(); err != nil {
+		return nil, fmt.Errorf("falha ao carregar catálogo nacional de portais: %w", err)
+	}
+
+	if err := e.loadPortaisHTMLMunicipais(); err != nil {
+		return nil, fmt.Errorf("falha ao carregar catálogo de portais HTML: %w", err)
 	}
 
 	// Atualiza totais de municípios por estado
@@ -125,22 +161,22 @@ func (e *Engine) loadEstados() error {
 		pncpURL := fmt.Sprintf("https://pncp.gov.br/app/editais?uf=%s", uf)
 
 		est := &Estado{
-			CodigoUF:             codeUF,
-			UF:                   uf,
-			Nome:                 nome,
-			Latitude:             lat,
-			Longitude:            lon,
-			Regiao:               regiao,
-			Capital:              info.CapitalNome,
-			PortalTransparencia:  info.TransparenciaGov,
-			PortalGoverno:        info.PortalEstado,
-			TribunalContasNome:   info.NomeEstado,
-			TribunalContasURL:    info.URLEstado,
-			AssembleiaNome:       info.AssembleiaNome,
-			AssembleiaURL:        info.AssembleiaURL,
-			SiconfiEnteID:        strconv.Itoa(codeUF),
+			CodigoUF:              codeUF,
+			UF:                    uf,
+			Nome:                  nome,
+			Latitude:              lat,
+			Longitude:             lon,
+			Regiao:                regiao,
+			Capital:               info.CapitalNome,
+			PortalTransparencia:   info.TransparenciaGov,
+			PortalGoverno:         info.PortalEstado,
+			TribunalContasNome:    info.NomeEstado,
+			TribunalContasURL:     info.URLEstado,
+			AssembleiaNome:        info.AssembleiaNome,
+			AssembleiaURL:         info.AssembleiaURL,
+			SiconfiEnteID:         strconv.Itoa(codeUF),
 			RadarTransparenciaURL: radarURL,
-			PNCPURL:              pncpURL,
+			PNCPURL:               pncpURL,
 		}
 
 		e.estados = append(e.estados, est)
@@ -344,6 +380,192 @@ func (e *Engine) GetMegasoftMunicipio(codigoIBGE string) (MegasoftMunicipio, boo
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 	item, ok := e.megasoftByIBGE[strings.TrimSpace(codigoIBGE)]
+	return item, ok
+}
+
+func (e *Engine) loadPortaisMunicipais() error {
+	if len(portaisMunicipaisCSV) == 0 {
+		return nil
+	}
+	r := csv.NewReader(bytes.NewReader(portaisMunicipaisCSV))
+	r.LazyQuotes = true
+	r.TrimLeadingSpace = true
+
+	header, err := r.Read()
+	if err == io.EOF {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	_ = header
+
+	globalPortalCatMu.Lock()
+	defer globalPortalCatMu.Unlock()
+
+	for {
+		rec, err := r.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		if len(rec) < 5 {
+			continue
+		}
+		tenantID := ""
+		if len(rec) >= 6 {
+			tenantID = strings.TrimSpace(rec[5])
+		}
+		entNome := ""
+		if len(rec) >= 7 {
+			entNome = strings.TrimSpace(rec[6])
+		}
+		item := PortalCatalogMunicipio{
+			CodigoIBGE:   strings.TrimSpace(rec[0]),
+			Nome:         strings.TrimSpace(rec[1]),
+			UF:           strings.ToUpper(strings.TrimSpace(rec[2])),
+			Plataforma:   strings.TrimSpace(rec[3]),
+			PortalURL:    strings.TrimSpace(rec[4]),
+			TenantID:     tenantID,
+			EntidadeNome: entNome,
+		}
+		if item.CodigoIBGE == "" || item.Plataforma == "" || item.PortalURL == "" {
+			continue
+		}
+		e.portalCatalogList = append(e.portalCatalogList, item)
+		e.portalCatalogIBGE[item.CodigoIBGE] = item
+		globalPortalCatByIBGE[item.CodigoIBGE] = item
+	}
+
+	sort.Slice(e.portalCatalogList, func(i, j int) bool {
+		if e.portalCatalogList[i].UF != e.portalCatalogList[j].UF {
+			return e.portalCatalogList[i].UF < e.portalCatalogList[j].UF
+		}
+		return e.portalCatalogList[i].Nome < e.portalCatalogList[j].Nome
+	})
+	return nil
+}
+
+// ListPortaisCatalogMunicipios retorna os municípios do catálogo nacional verificado (filtro opcional por UF).
+func (e *Engine) ListPortaisCatalogMunicipios(uf string) []PortalCatalogMunicipio {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	ufUp := strings.ToUpper(strings.TrimSpace(uf))
+	if ufUp == "" {
+		res := make([]PortalCatalogMunicipio, len(e.portalCatalogList))
+		copy(res, e.portalCatalogList)
+		return res
+	}
+	res := make([]PortalCatalogMunicipio, 0)
+	for _, it := range e.portalCatalogList {
+		if it.UF == ufUp {
+			res = append(res, it)
+		}
+	}
+	return res
+}
+
+// GetPortalCatalogMunicipio busca um portal verificado no catálogo nacional pelo código IBGE.
+func (e *Engine) GetPortalCatalogMunicipio(codigoIBGE string) (PortalCatalogMunicipio, bool) {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	item, ok := e.portalCatalogIBGE[strings.TrimSpace(codigoIBGE)]
+	return item, ok
+}
+
+func (e *Engine) loadPortaisHTMLMunicipais() error {
+	if len(portaisHTMLMunicipaisCSV) == 0 {
+		return nil
+	}
+	r := csv.NewReader(bytes.NewReader(portaisHTMLMunicipaisCSV))
+	r.LazyQuotes = true
+	r.TrimLeadingSpace = true
+
+	header, err := r.Read()
+	if err == io.EOF {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	_ = header
+
+	globalPortalHTMLMu.Lock()
+	defer globalPortalHTMLMu.Unlock()
+
+	for {
+		rec, err := r.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		if len(rec) < 5 {
+			continue
+		}
+		sitePref := ""
+		if len(rec) >= 6 {
+			sitePref = strings.TrimSpace(rec[5])
+		}
+		obs := ""
+		if len(rec) >= 7 {
+			obs = strings.TrimSpace(rec[6])
+		}
+		item := PortalHTMLMunicipio{
+			CodigoIBGE:     strings.TrimSpace(rec[0]),
+			Nome:           strings.TrimSpace(rec[1]),
+			UF:             strings.ToUpper(strings.TrimSpace(rec[2])),
+			Plataforma:     strings.TrimSpace(rec[3]),
+			PortalURL:      strings.TrimSpace(rec[4]),
+			SitePrefeitura: sitePref,
+			Observacoes:    obs,
+		}
+		if item.CodigoIBGE == "" || item.Plataforma == "" || item.PortalURL == "" {
+			continue
+		}
+		e.portalHTMLList = append(e.portalHTMLList, item)
+		e.portalHTMLIBGE[item.CodigoIBGE] = item
+		globalPortalHTMLByIBGE[item.CodigoIBGE] = item
+	}
+
+	sort.Slice(e.portalHTMLList, func(i, j int) bool {
+		if e.portalHTMLList[i].UF != e.portalHTMLList[j].UF {
+			return e.portalHTMLList[i].UF < e.portalHTMLList[j].UF
+		}
+		return e.portalHTMLList[i].Nome < e.portalHTMLList[j].Nome
+	})
+	return nil
+}
+
+// ListPortaisHTMLMunicipios retorna os municípios do catálogo de portais HTML sem API estruturada (filtro opcional por UF).
+func (e *Engine) ListPortaisHTMLMunicipios(uf string) []PortalHTMLMunicipio {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	ufUp := strings.ToUpper(strings.TrimSpace(uf))
+	if ufUp == "" {
+		res := make([]PortalHTMLMunicipio, len(e.portalHTMLList))
+		copy(res, e.portalHTMLList)
+		return res
+	}
+	res := make([]PortalHTMLMunicipio, 0)
+	for _, it := range e.portalHTMLList {
+		if it.UF == ufUp {
+			res = append(res, it)
+		}
+	}
+	return res
+}
+
+// GetPortalHTMLMunicipio busca um portal HTML municipal catalogado pelo código IBGE.
+func (e *Engine) GetPortalHTMLMunicipio(codigoIBGE string) (PortalHTMLMunicipio, bool) {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	item, ok := e.portalHTMLIBGE[strings.TrimSpace(codigoIBGE)]
 	return item, ok
 }
 
@@ -640,18 +862,18 @@ func (e *Engine) CompareTransparencia(alvos []string) (*ComparativoRelatorio, er
 		if len(alvoTrim) == 2 {
 			if est, err := e.GetEstado(alvoTrim); err == nil {
 				rel.Itens = append(rel.Itens, &ComparativoItem{
-					Tipo:                 "estado",
-					Nome:                 est.Nome,
-					UF:                   est.UF,
-					CodigoIBGE:           strconv.Itoa(est.CodigoUF),
-					Regiao:               est.Regiao,
-					Capital:              false,
-					PortalTransparencia:  est.PortalTransparencia,
-					TribunalContasNome:   est.TribunalContasNome,
-					TribunalContasURL:    est.TribunalContasURL,
+					Tipo:                  "estado",
+					Nome:                  est.Nome,
+					UF:                    est.UF,
+					CodigoIBGE:            strconv.Itoa(est.CodigoUF),
+					Regiao:                est.Regiao,
+					Capital:               false,
+					PortalTransparencia:   est.PortalTransparencia,
+					TribunalContasNome:    est.TribunalContasNome,
+					TribunalContasURL:     est.TribunalContasURL,
 					RadarTransparenciaURL: est.RadarTransparenciaURL,
-					SiconfiURL:           fmt.Sprintf("https://siconfi.tesouro.gov.br/siconfi/index.jsf?cod_ibge=%d", est.CodigoUF),
-					PNCPURL:              est.PNCPURL,
+					SiconfiURL:            fmt.Sprintf("https://siconfi.tesouro.gov.br/siconfi/index.jsf?cod_ibge=%d", est.CodigoUF),
+					PNCPURL:               est.PNCPURL,
 				})
 				continue
 			}
@@ -664,21 +886,21 @@ func (e *Engine) CompareTransparencia(alvos []string) (*ComparativoRelatorio, er
 			est, _ := e.GetEstado(m.UF)
 			dos := BuildMunicipioDossier(m, est)
 			rel.Itens = append(rel.Itens, &ComparativoItem{
-				Tipo:                 "municipio",
-				Nome:                 m.Nome,
-				UF:                   m.UF,
-				CodigoIBGE:           m.CodigoIBGE,
-				SiafiID:              m.SiafiID,
-				CNPJ:                 m.CNPJ,
-				Populacao:            m.Populacao,
-				Regiao:               m.Regiao,
-				Capital:              m.Capital,
-				PortalTransparencia:  dos.PortalTransparenciaPrefeitura,
-				TribunalContasNome:   dos.TribunalContasCompetente,
-				TribunalContasURL:    dos.TribunalContasURL,
+				Tipo:                  "municipio",
+				Nome:                  m.Nome,
+				UF:                    m.UF,
+				CodigoIBGE:            m.CodigoIBGE,
+				SiafiID:               m.SiafiID,
+				CNPJ:                  m.CNPJ,
+				Populacao:             m.Populacao,
+				Regiao:                m.Regiao,
+				Capital:               m.Capital,
+				PortalTransparencia:   dos.PortalTransparenciaPrefeitura,
+				TribunalContasNome:    dos.TribunalContasCompetente,
+				TribunalContasURL:     dos.TribunalContasURL,
 				RadarTransparenciaURL: dos.RadarTransparenciaURL,
-				SiconfiURL:           dos.SiconfiURL,
-				PNCPURL:              dos.PNCPURL,
+				SiconfiURL:            dos.SiconfiURL,
+				PNCPURL:               dos.PNCPURL,
 			})
 		}
 	}

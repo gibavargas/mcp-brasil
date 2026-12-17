@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gibavargas/mcp-brasil/pkg/transparencia"
+	"github.com/Mcp-Brasil/mcp-brasil/pkg/transparencia"
 )
 
 func TestSlugifyHelpersAndStatsPopulation(t *testing.T) {
@@ -768,4 +768,3 @@ func TestMegasoftConnectorMock(t *testing.T) {
 		t.Errorf("Concursos ausente no report completo: %+v", rep.Concursos)
 	}
 }
-
