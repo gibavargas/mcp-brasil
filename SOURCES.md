@@ -291,6 +291,17 @@ Este documento descreve, fonte por fonte, a licença declarada e as restrições
 - **Origem**: Agência Nacional do Petróleo
 - **Licença**: open data; atribuição
 
+### 7.7. `cpfcnpj` (cpfcnpj.com.br, terceiro privado, pago, opcional)
+
+- **Origem**: CPF.CNPJ (ALAS Tecnologia LTDA), terceiro privado; dados de CNPJ em tempo real a partir da Receita Federal e fontes oficiais. Não é fonte oficial da Receita.
+- **Licença**: Termos de uso próprios da plataforma (cadastro, consultas pagas por requisição). Consulte https://www.cpfcnpj.com.br/dev/
+- **Risco**: Médio. Terceiro pode mudar termos, preços ou encerrar o serviço; o token é atrelado ao IP da conta; as consultas geram custo.
+- **Base legal e PII (LGPD)**: os pacotes de CNPJ podem expor CPF de responsável e de sócios pessoa natural. O consumo desses dados exige base legal e finalidade legítima (art. 7, e art. 11 para dados sensíveis) e o princípio da minimização. Esta fonte MASCARA por padrão o CPF de responsável e de sócios pessoa natural, respeitando `MCP_BRASIL_LGPD_ALLOW_PII` (escopo `cpfcnpj`); CNPJ de sócio pessoa jurídica não é dado pessoal e sai inteiro. A responsabilidade pelo tratamento a jusante é do integrador.
+- **Atribuição**: citar CPF.CNPJ (cpfcnpj.com.br) como origem dos dados de CNPJ quando esta fonte for usada.
+
+**Disclaimer obrigatório:**
+> Consultas de CNPJ via CPF.CNPJ (cpfcnpj.com.br): **terceiro privado**, pago e opcional, desligado por padrão. NÃO é fonte oficial da Receita Federal.
+
 ---
 
 ## 8. Geografia, Estatística — Baixo Risco
@@ -329,6 +340,16 @@ Este documento descreve, fonte por fonte, a licença declarada e as restrições
 
 - **Origem**: Instituto Brasileiro do Meio Ambiente
 - **Licença**: open data; atribuição
+
+### 10.4. `mapbiomas_alerta` — MapBiomas Alerta
+
+- **Origem**: MapBiomas (Rede de Monitoramento de Alertas de Supressão de Vegetação Nativa)
+- **Licença**: termos de uso próprios; acesso mediante conta cadastrada (API GraphQL autenticada)
+- **Atribuição**: MapBiomas Alerta
+- **Restrição**: os alertas são detecções de supressão de vegetação nativa validadas por equipe técnica, **sem avaliação de legalidade ou responsabilidade**; as áreas de sobreposição entre camadas **não devem ser somadas**; a ausência de alerta **não comprova** ausência de supressão.
+
+**Disclaimer obrigatório:**
+> Dados do MapBiomas Alerta são alertas de supressão de vegetação nativa, não laudo pericial nem decisão sobre regularidade. Não os utilize para imputar responsabilidade sem cotejo com outras fontes. Atribuição: MapBiomas Alerta. Consulte os termos de uso da plataforma antes de redistribuir.
 
 ---
 
@@ -382,6 +403,16 @@ Este documento descreve, fonte por fonte, a licença declarada e as restrições
 - **Origem**: BrasilAPI (projeto comunitário, brasilapi.com.br)
 - **Licença**: MIT
 - **Atribuição**: BrasilAPI
+
+### 14.1.1. `encontracep`
+
+- **Origem**: Encontra CEP (encontracep.com.br) — serviço privado e gratuito que combina DNE (Correios), CNEFE/Censo 2022 (IBGE), Censo Escolar (INEP) e CNES (Ministério da Saúde)
+- **Licença**: termos próprios publicados em https://encontracep.com.br/desenvolvedores/
+- **Atribuição**: obrigatória — crédito ao Encontra CEP e às fontes listadas, com link para a página da API (a tool já inclui a linha de fonte na resposta)
+- **Limite**: 60 requisições/minuto por IP (HTTP 429 com `Retry-After`)
+
+**Disclaimer obrigatório:**
+> Dados de endereçamento são referência; confirme informações críticas de entrega diretamente com os Correios.
 
 ### 14.2. `dados_gov_br` — catálogo dados.gov.br
 

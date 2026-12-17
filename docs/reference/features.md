@@ -227,7 +227,7 @@ Emendas parlamentares PIX (transferencias especiais).
 | `tce_rs` | Rio Grande do Sul | 5 | Educacao, saude, gestao fiscal (LRF) |
 | `tce_sc` | Santa Catarina | 2 | Municipios, unidades gestoras |
 | `tce_pe` | Pernambuco | 5 | Licitacoes, contratos, despesas, fornecedores |
-| `tce_ce` | Ceara | 4 | Municipios, licitacoes, contratos, empenhos |
+| `tce_ce` | Ceara | 4 | Municipios, licitacoes, contratos com contratado, empenhos (SIM 2.0) |
 | `tce_rn` | Rio Grande do Norte | 5 | Jurisdicionados, licitacoes, contratos |
 | `tce_pi` | Piaui | 5 | Prefeituras, despesas, receitas |
 | `tce_to` | Tocantins | 3 | Processos, pautas de sessoes |
@@ -382,6 +382,23 @@ Estacoes hidrologicas, telemetria (chuva, vazao, nivel), reservatorios.
 | `ana_monitorar_reservatorios` | Monitoramento de reservatorios (SAR/ANA) |
 
 **Chave:** Nenhuma
+
+---
+
+### `mapbiomas_alerta` — MapBiomas Alerta (4 tools)
+
+Alertas validados de supressao de vegetacao nativa: area em hectares, data de deteccao, sobreposicao com APP, Reserva Legal, Unidade de Conservacao e Terra Indigena, embargos, autorizacoes e imoveis do CAR cruzados.
+
+| Tool | Descricao |
+|------|-----------|
+| `mapbiomas_alerta_listar_territorios` | Territorios (municipio, estado, UC, TI) e seus codigos |
+| `mapbiomas_alerta_buscar_alertas` | Alertas por territorio, periodo, area e cruzamentos |
+| `mapbiomas_alerta_consultar_alerta` | Dossie completo de um alerta pelo codigo |
+| `mapbiomas_alerta_buscar_alertas_por_car` | Alertas associados a um imovel rural (CAR) |
+
+**Chave:** Obrigatoria — conta gratuita em [plataforma.alerta.mapbiomas.org/sign-up](https://plataforma.alerta.mapbiomas.org/sign-up). Configure `MAPBIOMAS_EMAIL` e `MAPBIOMAS_PASSWORD`.
+
+> Alerta e deteccao validada por equipe tecnica, nao laudo pericial. As areas de sobreposicao nao devem ser somadas e a ausencia de alerta nao prova ausencia de supressao.
 
 ---
 
@@ -693,6 +710,27 @@ CEP, CNPJ, DDD, bancos, cambio, FIPE, feriados, PIX, ISBN, NCM.
 | `brasilapi_consultar_registro_br` | Dominios .br |
 
 **Chave:** Nenhuma
+
+---
+
+### `cpfcnpj`: CPF.CNPJ (6 tools)
+
+Cadastro de CNPJ com QSA, situacao cadastral e inscricoes estaduais, via CPF.CNPJ
+(terceiro privado, pago). Fonte opcional, desligada por padrao: sem `CPFCNPJ_TOKEN`
+a feature nem e montada. CPF de responsavel e de socios pessoa natural sai
+mascarado por padrao (respeita `MCP_BRASIL_LGPD_ALLOW_PII`). Nao substitui a
+`brasilapi`, que continua como fonte gratuita de CNPJ.
+
+| Tool | Descricao |
+|------|-----------|
+| `cpfcnpj_validar_documento` | Valida CPF/CNPJ local (sem rede, sem custo); aceita CNPJ alfanumerico |
+| `cpfcnpj_consultar_cnpj` | Cadastro de CNPJ (pacote 5, ou 6 com `completo=True`) |
+| `cpfcnpj_situacao_cnpj` | Situacao cadastral, porte e inicio de atividades (pacote 6) |
+| `cpfcnpj_qsa_cnpj` | Quadro de socios com documento mascarado (pacote 6) |
+| `cpfcnpj_inscricoes_estaduais` | Inscricoes estaduais por UF (pacote 16) |
+| `cpfcnpj_saldo` | Saldo de creditos de um pacote (gratuito) |
+
+**Chave:** Opcional, [cadastro na CPF.CNPJ](https://www.cpfcnpj.com.br/dev/) (terceiro privado, consultas pagas)
 
 ---
 

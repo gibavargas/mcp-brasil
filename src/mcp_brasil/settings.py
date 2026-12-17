@@ -25,6 +25,9 @@ if _dotenv_path.is_file():
 HTTP_TIMEOUT: float = float(os.environ.get("MCP_BRASIL_HTTP_TIMEOUT", "30.0"))
 HTTP_MAX_RETRIES: int = int(os.environ.get("MCP_BRASIL_HTTP_MAX_RETRIES", "3"))
 HTTP_BACKOFF_BASE: float = float(os.environ.get("MCP_BRASIL_HTTP_BACKOFF_BASE", "1.0"))
+HTTP_MAX_CONCURRENCY_PER_HOST: int = int(
+    os.environ.get("MCP_BRASIL_HTTP_MAX_CONCURRENCY_PER_HOST", "5")
+)
 USER_AGENT: str = os.environ.get("MCP_BRASIL_USER_AGENT", "mcp-brasil/0.1.0")
 
 # --- Tool Discovery ---
@@ -85,6 +88,15 @@ AUTHKIT_REQUIRED_SCOPES: list[str] = _parse_scopes(os.environ.get("AUTHKIT_REQUI
 
 # --- LLM Discovery (recomendar_tools) ---
 ANTHROPIC_API_KEY: str = os.environ.get("ANTHROPIC_API_KEY", "")
+
+# --- Selecao de features ---
+# Allowlist opcional: lista CSV das features a expor (ex: "ibge,brasilapi").
+# Vazio = todas as features descobertas continuam ativas (comportamento padrao).
+FEATURES_ENABLED: list[str] = _parse_scopes(os.environ.get("MCP_BRASIL_FEATURES", ""))
+
+# Denylist opcional: lista CSV de features a nao registrar. Tem precedencia
+# sobre a allowlist. Util para reduzir a superficie de tools de um deploy.
+FEATURES_DISABLED: list[str] = _parse_scopes(os.environ.get("MCP_BRASIL_FEATURES_DISABLED", ""))
 
 # --- Datasets (ADR-004: local cache com DuckDB) ---
 # Opt-in: lista CSV dos datasets a habilitar (ex: "spu_siapa,cnpj_rfb").
