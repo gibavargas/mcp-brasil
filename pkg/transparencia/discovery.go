@@ -427,6 +427,24 @@ func inspectPortalURL(ctx context.Context, client *http.Client, baseURL string, 
 	saasCtx, saasCancel := context.WithTimeout(ctx, 2500*time.Millisecond)
 	defer saasCancel()
 
+	// Centi: padrão de hostname inequívoco (acessoainformacao.<slug>.<uf>.gov.br).
+	// Roda antes dos probes genéricos para não consumir o orçamento de 2.5s
+	// com requisições ao portal quando a rede é lenta (ex.: CI fora do Brasil).
+	if source == "override" || strings.Contains(strings.ToLower(base), "acessoainformacao.") {
+		if pu, pErr := url.Parse(base); pErr == nil {
+			parts := strings.Split(strings.ToLower(pu.Hostname()), ".")
+			if len(parts) >= 4 && parts[0] == "acessoainformacao" && len(parts[2]) == 2 {
+				if resolved, ok := ProbeCenti(saasCtx, client, strings.ToUpper(parts[2]), parts[1]); ok {
+					det.Plataforma = "centi_api"
+					det.TenantID = resolved
+					det.ServidoresSuportado = true
+					det.Observacoes = "Portal Centi Soluções com API REST pública."
+					return det, true
+				}
+			}
+		}
+	}
+
 	// URLs SaaS dedicadas com padrão inequívoco (Betha Cloud, Memory ILAI, Fácil Transparência, TomeConta)
 	if mHash := bethaHashRegex.FindStringSubmatch(base); len(mHash) >= 2 {
 		det.URLResolvida = "https://transparencia.betha.cloud/#/" + mHash[1]
@@ -717,21 +735,6 @@ func inspectPortalURL(ctx context.Context, client *http.Client, baseURL string, 
 		det.ServidoresSuportado = true
 		det.Observacoes = "Portal Fator Sistemas com exportação JSON pública."
 		return det, true
-	}
-	if isOverride || strings.Contains(lowBase, "acessoainformacao.") {
-		if pu, pErr := url.Parse(base); pErr == nil {
-			parts := strings.Split(strings.ToLower(pu.Hostname()), ".")
-			// acessoainformacao.<slug>.<uf>.gov.br
-			if len(parts) >= 4 && parts[0] == "acessoainformacao" && len(parts[2]) == 2 {
-				if resolved, ok := ProbeCenti(saasCtx, client, strings.ToUpper(parts[2]), parts[1]); ok {
-					det.Plataforma = "centi_api"
-					det.TenantID = resolved
-					det.ServidoresSuportado = true
-					det.Observacoes = "Portal Centi Soluções com API REST pública."
-					return det, true
-				}
-			}
-		}
 	}
 
 	// 3) Fallback HTML / portal genérico (detecção de vendor, links embutidos e anti-bot)
