@@ -1,17 +1,23 @@
+# DESATIVADO no fork gibavargas/mcp-brasil (2026-12-18).
+#
+# Este workflow veio herdado do upstream (Mcp-Brasil/mcp-brasil) e fazia
+# deploy automático a cada push na main. No fork ele sempre falhava no
+# login OIDC: forks não herdam os secrets AZURE_CLIENT_ID/TENANT_ID/
+# SUBSCRIPTION_ID, e os recursos abaixo (rg-mcp-brasil, ACR
+# mcpbrasilacra9d3b3, app api-mcp-brasil) são do upstream. Resultado:
+# um deploy vermelho + e-mail de falha a cada merge, sem relação com a
+# saúde do código (o CI é o workflow ci.yml).
+#
+# O gatilho automático foi removido; restou só o disparo manual
+# (workflow_dispatch), que também só funciona depois de configurar
+# Azure própria: secrets OIDC + credencial federada para este repo e
+# AZURE_RG/ACR_NAME/APP_NAME apontando para recursos próprios.
+# Para reativar o deploy automático, restaure o bloco `on.push` do
+# histórico do git depois dessa configuração.
+#
 name: Deploy to Azure Container Apps
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "src/**"
-      - "scripts/**"
-      - "Dockerfile"
-      - "docker-entrypoint.sh"
-      - "pyproject.toml"
-      - "uv.lock"
-      - ".github/workflows/azure-deploy.yml"
   workflow_dispatch:
 
 concurrency:
