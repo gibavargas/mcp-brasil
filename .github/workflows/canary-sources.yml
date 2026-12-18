@@ -5,10 +5,10 @@ name: Canary de fontes
 # produção sem nenhum sinal (tce_ce desde 2026-03-23; tabua_mares só apareceu
 # porque um usuário abriu issue).
 
+# DESATIVADO no fork (2026-12-18): o schedule semanal herdado do upstream
+# abriria issues automáticas no fork toda segunda. Mantido apenas o disparo
+# manual; reativar o schedule quando o fork quiser o canary semanal próprio.
 on:
-  schedule:
-    # Toda segunda 05:00 UTC (02:00 BRT) — depois do refresh de datasets.
-    - cron: "0 5 * * 1"
   workflow_dispatch:
 
 concurrency:
