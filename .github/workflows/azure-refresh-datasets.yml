@@ -1,9 +1,11 @@
 name: Refresh Azure datasets cache
 
+# DESATIVADO no fork (2026-12-18): herdado do upstream, usa azure/login com
+# secrets/recursos do upstream (rg-mcp-brasil, mcpbrasildata51273) que o fork
+# não herda — o schedule semanal só geraria falha. Mantido apenas o disparo
+# manual. Para reativar: configurar Azure própria + secrets e restaurar o
+# schedule (toda segunda 03:00 UTC).
 on:
-  schedule:
-    # Every Monday 03:00 UTC (00:00 BRT)
-    - cron: "0 3 * * 1"
   workflow_dispatch:
     inputs:
       datasets:
