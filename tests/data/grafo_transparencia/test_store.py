@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from mcp_brasil.data.grafo_transparencia.schemas import GraphEdge, GraphNode
@@ -65,7 +65,7 @@ def test_store_upsert_ttl_cache_and_bfs_paths(tmp_path: Path) -> None:
         assert store.get_cache("k1") == {"razao_social": "ACME LTDA"}
 
         # Force expire in DuckDB
-        old = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=2)
+        old = datetime.now(UTC).replace(tzinfo=None) - timedelta(hours=2)
         store.conn.execute(
             "UPDATE cache_fetch SET fetched_at = ?, ttl_seconds = 60 WHERE cache_key = 'k1'", [old]
         )

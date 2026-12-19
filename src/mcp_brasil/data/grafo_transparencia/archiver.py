@@ -6,7 +6,7 @@ import asyncio
 import logging
 import urllib.parse
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -106,7 +106,7 @@ async def force_wayback_snapshot(
     Nunca inventa URL de snapshot: só retorna `archive_url` quando confirmada pelo cabeçalho
     `Location`/`Content-Location` do Wayback Machine ou pela API `/wayback/available`.
     """
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     checked_at = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
     today_tag = today_prefix or now_utc.strftime("%Y%m%d")
 

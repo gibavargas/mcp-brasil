@@ -23,7 +23,7 @@ import tempfile
 import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -475,7 +475,7 @@ def collect_and_persist(
     con.execute("DELETE FROM servidores;")
     con.execute("DELETE FROM municipios;")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     mun_rows: list[tuple[Any, ...]] = []
     srv_rows: list[tuple[Any, ...]] = []
     srv_id = 1

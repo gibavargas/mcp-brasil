@@ -7,7 +7,7 @@ import json
 import math
 import re
 from collections import deque
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -276,7 +276,7 @@ class GraphStore:
         if not row:
             return None
         payload_json, fetched_at, ttl_seconds = row
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = datetime.now(UTC).replace(tzinfo=None)
         if (
             isinstance(fetched_at, datetime)
             and fetched_at + timedelta(seconds=int(ttl_seconds)) < now
@@ -295,7 +295,7 @@ class GraphStore:
         ttl_seconds: int = DEFAULT_CACHE_TTL_SECONDS,
     ) -> None:
         """Persiste payload JSON no cache com TTL."""
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = datetime.now(UTC).replace(tzinfo=None)
         serialized = json.dumps(payload, ensure_ascii=False, default=str)
         self.conn.execute(
             """
@@ -321,7 +321,7 @@ class GraphStore:
         nome = node.nome or (existing.nome if existing else node.chave_canonica)
         uf = node.uf or (existing.uf if existing else "")
         ibge = node.codigo_ibge or (existing.codigo_ibge if existing else "")
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = datetime.now(UTC).replace(tzinfo=None)
 
         self.conn.execute(
             """
@@ -352,7 +352,7 @@ class GraphStore:
 
     def upsert_edge(self, edge: GraphEdge) -> GraphEdge:
         """Insere ou atualiza uma aresta no grafo."""
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = datetime.now(UTC).replace(tzinfo=None)
         self.conn.execute(
             """
             INSERT OR REPLACE INTO edges
@@ -378,7 +378,7 @@ class GraphStore:
 
     def upsert_alert(self, alert: RiskAlert) -> RiskAlert:
         """Insere ou atualiza um alerta explicável."""
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = datetime.now(UTC).replace(tzinfo=None)
         self.conn.execute(
             """
             INSERT OR REPLACE INTO alerts

@@ -550,7 +550,7 @@ async def investigar_municipio_360(
             _collect_phase1(),
             timeout=max(10.0, timeout_seconds * 0.55),
         )
-    except asyncio.TimeoutError:
+    except TimeoutError:
         serv_res, ct_res, desp_res, emendas_list = None, None, None, []
 
     # Persiste servidores, contratos e despesas via ingest_harvest_record (reuso total!)
@@ -682,7 +682,7 @@ async def investigar_municipio_360(
                 asyncio.gather(*(_enrich_one(c) for c in top_cnpjs)),
                 timeout=rem_timeout,
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             enriched = []
 
         got_br = False
@@ -763,7 +763,7 @@ async def investigar_fornecedor_360(
             ),
             timeout=timeout_seconds,
         )
-    except asyncio.TimeoutError:
+    except TimeoutError:
         c_data, t_data, f_data = None, None, None
 
     c_dict = c_data if isinstance(c_data, dict) else None
