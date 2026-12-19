@@ -82,7 +82,7 @@ func bethaHTTPClient(client *http.Client) *http.Client {
 	if client != nil {
 		return client
 	}
-	return &http.Client{Timeout: 15 * time.Second}
+	return NewSafeHTTPClient(15 * time.Second)
 }
 
 func getBethaToken(ctx context.Context, client *http.Client, forceRefresh bool) (string, error) {

@@ -20,7 +20,7 @@ type PNCPClient struct {
 // NewPNCPClient cria uma instância do cliente PNCP.
 func NewPNCPClient() *PNCPClient {
 	return &PNCPClient{
-		httpClient: &http.Client{Timeout: 12 * time.Second},
+		httpClient: NewSafeHTTPClient(12 * time.Second),
 		baseURL:    pncpDefaultBaseURL,
 	}
 }
@@ -28,7 +28,7 @@ func NewPNCPClient() *PNCPClient {
 // NewPNCPClientWithBaseURL cria um cliente PNCP apontando para uma URL customizada (útil para testes).
 func NewPNCPClientWithBaseURL(baseURL string, httpClient *http.Client) *PNCPClient {
 	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 12 * time.Second}
+		httpClient = NewSafeHTTPClient(12 * time.Second)
 	}
 	return &PNCPClient{
 		httpClient: httpClient,

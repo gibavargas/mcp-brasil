@@ -186,6 +186,22 @@ Conecte o server e faça perguntas em linguagem natural:
 | `transparencia_municipios` | Transparência e Servidores de todos os 5.570 Municípios e 27 UFs — catálogo nacional com **2.183 portais via API aberta (`39,19%`)** + **2.606 portais HTML sem API estruturada (`46,78%`)** (**4.789 portais municipais consultáveis / `85,96%`**) com descoberta dinâmica em **30 conectores + extrator genérico de tabelas/links HTML** (**Betha Cloud, Elotech, Megasoft, IPM/Atende.Net, Assesi, Aspec, GovBR/Cidade360, Fácil Transparência, Ágili, TopSolutions RN, E&L PortalTP, Publicsoft, Fator Sistemas, Memory/OpenKnowledge, NúcleoGov, Fiorilli, CittaWeb, Centi, Quasar, SMARAPD PAI, TomeConta, Equiplano Cloud, Sonner GRP, Coplan, GeoSiap, InfBr/Netuse, Multi24h XML, Thema, Diretório Digital/SisTP, e-Pública e Portais HTML**) + fallback universal TCEs/TCMs, SICONFI e PNCP (Go Engine) | 24 |
 | `mj` | MJSP (CKAN) — SINESP, INFOPEN, PROCONs/Sindec, armas, sistema prisional | 4 |
 
+> **Nota — `transparencia_municipios` e o motor Go:** a descoberta dinâmica de
+> portais e os conectores municipais completos rodam num binário nativo opcional
+> (`transparencia-go`) que **não** é distribuído no pacote PyPI. Quem instala via
+> `pip install mcp-brasil` usa o fallback Python (catálogo nacional de
+> municípios/UFs, dossiês, SICONFI e PNCP), sem descoberta dinâmica nem coleta
+> nos portais municipais. Para habilitar o motor: clone o repositório e rode
+> `make build-go` (gera `bin/transparencia-go`), instale o binário no `PATH` ou
+> aponte `MCP_BRASIL_GO_BINARY=/caminho/para/transparencia-go` (resolução nessa
+> ordem: variável de ambiente → `bin/` do clone → `PATH`). URLs de portal
+> informadas pelo usuário só são aceitas se forem https públicas (validação
+> anti-SSRF). Os CSVs do catálogo (`municipios.csv`, `estados.csv`,
+> `megasoft_municipios.csv`) existem em duas cópias sincronizadas —
+> `src/mcp_brasil/data/transparencia_municipios/data/` (fallback Python) e
+> `pkg/transparencia/data/` (embed do motor Go) — guardadas por um teste de
+> sincronia; ao atualizar um, atualize o outro.
+
 
 ### Judiciário
 

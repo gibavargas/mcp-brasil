@@ -390,19 +390,19 @@ async def test_new_tools_formatting_mocked(monkeypatch: pytest.MonkeyPatch) -> N
     assert "quasar_publico" in out_disc and "v26.10.30" in out_disc
 
     out_serv = await tools.consultar_servidores_municipio("Serra da Saudade", "MG")
-    assert "AILTON JOSE SILVA" in out_serv and "2,585.63" in out_serv
+    assert "AILTON JOSE SILVA" in out_serv and "R$ 2.585,63" in out_serv
 
     out_desp = await tools.consultar_despesas_municipio("Serra da Saudade", "MG")
-    assert "FORNECEDOR TESTE" in out_desp and "1,500.00" in out_desp
+    assert "FORNECEDOR TESTE" in out_desp and "R$ 1.500,00" in out_desp
 
     out_rec = await tools.consultar_receitas_municipio("Serra da Saudade", "MG")
-    assert "COTA-PARTE FPM" in out_rec and "98,000.00" in out_rec
+    assert "COTA-PARTE FPM" in out_rec and "R$ 98.000,00" in out_rec
 
     out_lic = await tools.consultar_licitacoes_municipio("Serra da Saudade", "MG")
-    assert "COMPRA DE VEICULO" in out_lic and "90,000.00" in out_lic
+    assert "COMPRA DE VEICULO" in out_lic and "R$ 90.000,00" in out_lic
 
     out_cont = await tools.consultar_contratos_municipio("Serra da Saudade", "MG")
-    assert "CONSTRUTORA ABC" in out_cont and "120,000.00" in out_cont
+    assert "CONSTRUTORA ABC" in out_cont and "R$ 120.000,00" in out_cont
 
     out_comp = await tools.consultar_transparencia_completa("Serra da Saudade", "MG")
     assert "Auditoria Completa de Transparência" in out_comp
@@ -589,13 +589,13 @@ async def test_megasoft_tools_formatting(monkeypatch: pytest.MonkeyPatch) -> Non
     assert "Tacuru" in out_mega and "5007950" in out_mega
 
     out_diar = await tools.consultar_diarias_municipio("Tacuru", "MS")
-    assert "JOAO MOTORISTA" in out_diar and "350.00" in out_diar
+    assert "JOAO MOTORISTA" in out_diar and "R$ 350,00" in out_diar
 
     out_obr = await tools.consultar_obras_municipio("Tacuru", "MS")
-    assert "PAVIMENTACAO ASFALTICA" in out_obr and "250,000.00" in out_obr
+    assert "PAVIMENTACAO ASFALTICA" in out_obr and "R$ 250.000,00" in out_obr
 
     out_conv = await tools.consultar_convenios_municipio("Tacuru", "MS")
-    assert "ONIBUS ESCOLAR" in out_conv and "320,000.00" in out_conv
+    assert "ONIBUS ESCOLAR" in out_conv and "R$ 320.000,00" in out_conv
 
     out_leg = await tools.consultar_legislacao_municipio("Tacuru", "MS")
     assert "PLANO DIRETOR" in out_leg and "1234" in out_leg
@@ -605,6 +605,6 @@ async def test_megasoft_tools_formatting(monkeypatch: pytest.MonkeyPatch) -> Non
 
     out_det = await tools.consultar_detalhe_servidor_municipio("Tacuru", "MAT-999", "MS")
     assert "Contracheque Detalhado" in out_det
-    assert "12,000.00" in out_det
+    assert "R$ 12.000,00" in out_det
     assert "***.456.789-**" in out_det
     assert "PREVIDENCIA" in out_det

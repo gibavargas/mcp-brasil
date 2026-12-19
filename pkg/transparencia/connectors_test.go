@@ -239,7 +239,9 @@ func TestDiscoverFiorilliAndAntiBotAndQuery(t *testing.T) {
 	m := &transparencia.Municipio{CodigoIBGE: "3500105", Nome: "Adamantina", UF: "SP", Slug: "adamantina"}
 	ctx := context.Background()
 
-	disc := transparencia.DiscoverPortal(ctx, m, transparencia.DiscoverOptions{OverrideURL: fiorilliSrv.URL})
+	// Client injetado: o default é guardado contra SSRF e recusaria o
+	// httptest em http://127.0.0.1 (ver ssrf.go).
+	disc := transparencia.DiscoverPortal(ctx, m, transparencia.DiscoverOptions{OverrideURL: fiorilliSrv.URL, HTTPClient: fiorilliSrv.Client()})
 	if disc.Plataforma != "fiorilli_scpi" {
 		t.Fatalf("Esperava fiorilli_scpi, obteve %s", disc.Plataforma)
 	}
@@ -273,7 +275,7 @@ func TestDiscoverFiorilliAndAntiBotAndQuery(t *testing.T) {
 	}))
 	defer wafSrv.Close()
 
-	discWaf := transparencia.DiscoverPortal(ctx, m, transparencia.DiscoverOptions{OverrideURL: wafSrv.URL})
+	discWaf := transparencia.DiscoverPortal(ctx, m, transparencia.DiscoverOptions{OverrideURL: wafSrv.URL, HTTPClient: wafSrv.Client()})
 	if discWaf.Plataforma != "anti_bot_protegido" {
 		t.Errorf("Esperava anti_bot_protegido, obteve %s", discWaf.Plataforma)
 	}

@@ -32,7 +32,7 @@ func ipmHTTPClient(client *http.Client) *http.Client {
 	if client != nil {
 		return client
 	}
-	return &http.Client{Timeout: 12 * time.Second}
+	return NewSafeHTTPClient(12 * time.Second)
 }
 
 func ipmIsHTMLOrCaptcha(body []byte) bool {

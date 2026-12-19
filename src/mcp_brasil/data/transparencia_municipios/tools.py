@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from mcp_brasil._shared.formatting import markdown_table
+from mcp_brasil._shared.formatting import format_brl, markdown_table
 
 from . import client
 
@@ -425,7 +425,7 @@ async def consultar_fiscal(
                 it.cod_conta,
                 it.conta[:45] + "..." if len(it.conta) > 45 else it.conta,
                 it.coluna,
-                f"R$ {it.valor:,.2f}",
+                format_brl(it.valor),
             ]
         )
 
@@ -535,6 +535,7 @@ async def descobrir_portal_municipio(
         municipio: Nome do município ou código IBGE (ex: "Serra da Saudade", "Araxá", "3166600").
         uf: Sigla da UF (ex: "MG", "SP", "CE"). Recomendado para cidades homônimas.
         url: URL explícita do portal da transparência para inspeção direta (opcional).
+            Apenas URLs https públicas são aceitas.
     """
     try:
         res = await client.descobrir_portal_municipio(municipio=municipio, uf=uf, url=url)
@@ -604,6 +605,7 @@ async def consultar_servidores_municipio(
         mes: Mês de competência (1 a 12). Opcional.
         limite: Quantidade máxima de servidores na tabela (padrão: 20).
         url: URL explícita do portal municipal, caso conhecida (opcional).
+            Apenas URLs https públicas são aceitas.
         ordem_salario_desc: Se True, ordena os servidores pela maior remuneração bruta
             (ideal para identificar os mais bem remunerados).
     """
@@ -654,8 +656,8 @@ async def consultar_servidores_municipio(
     for s in res.servidores[:limite]:
         cargo_fn = _trunc(s.cargo or s.funcao or "N/D", 32)
         lot_vinc = _trunc(s.lotacao or s.orgao or s.vinculo or "N/D", 28)
-        bruto = f"R$ {s.salario_bruto:,.2f}" if s.salario_bruto else "N/D"
-        liq = f"R$ {s.salario_liquido:,.2f}" if s.salario_liquido else "N/D"
+        bruto = format_brl(s.salario_bruto) if s.salario_bruto else "N/D"
+        liq = format_brl(s.salario_liquido) if s.salario_liquido else "N/D"
         rows.append(
             [
                 _trunc(s.nome, 34),
@@ -705,6 +707,7 @@ async def consultar_despesas_municipio(
         mes: Mês (1 a 12). Opcional.
         limite: Quantidade máxima de despesas exibidas (padrão: 20).
         url: URL explícita do portal municipal (opcional).
+            Apenas URLs https públicas são aceitas.
         ordem_valor_desc: Se True, ordena as despesas pelo maior valor pago/empenhado.
     """
     try:
@@ -747,8 +750,8 @@ async def consultar_despesas_municipio(
                 d.data or (str(d.ano) if d.ano else "N/D"),
                 _trunc(d.fornecedor or d.orgao or "N/D", 30),
                 _trunc(d.historico or d.funcao or d.elemento or "N/D", 35),
-                f"R$ {d.valor_empenhado:,.2f}" if d.valor_empenhado else "N/D",
-                f"R$ {d.valor_pago:,.2f}" if d.valor_pago else "N/D",
+                format_brl(d.valor_empenhado) if d.valor_empenhado else "N/D",
+                format_brl(d.valor_pago) if d.valor_pago else "N/D",
             ]
         )
 
@@ -783,6 +786,7 @@ async def consultar_receitas_municipio(
         mes: Mês (1 a 12). Opcional.
         limite: Quantidade máxima de receitas exibidas (padrão: 20).
         url: URL explícita do portal municipal (opcional).
+            Apenas URLs https públicas são aceitas.
     """
     try:
         res = await client.consultar_receitas_municipio(
@@ -815,8 +819,8 @@ async def consultar_receitas_municipio(
                 _trunc(r.descricao or "N/D", 38),
                 _trunc(r.categoria or "N/D", 22),
                 r.data or "N/D",
-                f"R$ {r.valor_previsto:,.2f}" if r.valor_previsto else "N/D",
-                f"R$ {r.valor_arrecadado:,.2f}" if r.valor_arrecadado else "N/D",
+                format_brl(r.valor_previsto) if r.valor_previsto else "N/D",
+                format_brl(r.valor_arrecadado) if r.valor_arrecadado else "N/D",
             ]
         )
 
@@ -852,6 +856,7 @@ async def consultar_licitacoes_municipio(
         ano: Ano de exercício (opcional).
         limite: Quantidade máxima de licitações exibidas (padrão: 20).
         url: URL explícita do portal municipal (opcional).
+            Apenas URLs https públicas são aceitas.
     """
     try:
         res = await client.consultar_licitacoes_municipio(
@@ -887,7 +892,7 @@ async def consultar_licitacoes_municipio(
                 _trunc(lic.situacao or "N/D", 18),
                 lic.data_abertura or "N/D",
                 _trunc(lic.objeto or "N/D", 42),
-                f"R$ {val:,.2f}" if val else "N/D",
+                format_brl(val) if val else "N/D",
             ]
         )
 
@@ -922,6 +927,7 @@ async def consultar_contratos_municipio(
         ano: Ano de exercício (opcional).
         limite: Quantidade máxima de contratos exibidos (padrão: 20).
         url: URL explícita do portal municipal (opcional).
+            Apenas URLs https públicas são aceitas.
     """
     try:
         res = await client.consultar_contratos_municipio(
@@ -956,7 +962,7 @@ async def consultar_contratos_municipio(
                 c.data_assinatura or "N/D",
                 _trunc(c.situacao or "N/D", 16),
                 _trunc(c.objeto or "N/D", 38),
-                f"R$ {c.valor:,.2f}" if c.valor else "N/D",
+                format_brl(c.valor) if c.valor else "N/D",
             ]
         )
 
@@ -987,6 +993,7 @@ async def consultar_transparencia_completa(
         ano: Ano fiscal de referência (opcional; seleciona o mais recente automaticamente).
         limite: Limite de amostras exibidas por seção (padrão: 10).
         url: URL explícita do portal municipal, caso conhecida (opcional).
+            Apenas URLs https públicas são aceitas.
     """
     try:
         rep = await client.consultar_transparencia_completa(
@@ -1029,8 +1036,8 @@ async def consultar_transparencia_completa(
                 _trunc(s.nome, 30),
                 _trunc(s.cargo or s.funcao or "N/D", 25),
                 s.competencia or "N/D",
-                f"R$ {s.salario_bruto:,.2f}" if s.salario_bruto else "N/D",
-                f"R$ {s.salario_liquido:,.2f}" if s.salario_liquido else "N/D",
+                format_brl(s.salario_bruto) if s.salario_bruto else "N/D",
+                format_brl(s.salario_liquido) if s.salario_liquido else "N/D",
             ]
             for s in rep.servidores.servidores[:limite]
         ]
@@ -1049,7 +1056,7 @@ async def consultar_transparencia_completa(
                 d.numero_empenho or str(d.ano or "N/D"),
                 _trunc(d.fornecedor or d.orgao or "N/D", 28),
                 _trunc(d.historico or d.funcao or "N/D", 30),
-                f"R$ {(d.valor_pago or d.valor_empenhado):,.2f}",
+                format_brl(d.valor_pago or d.valor_empenhado),
             ]
             for d in rep.despesas.despesas[:limite]
         ]
@@ -1063,7 +1070,7 @@ async def consultar_transparencia_completa(
             [
                 _trunc(r.descricao or "N/D", 36),
                 r.data or "N/D",
-                f"R$ {r.valor_arrecadado:,.2f}",
+                format_brl(r.valor_arrecadado),
             ]
             for r in rep.receitas.receitas[:limite]
         ]
@@ -1078,7 +1085,7 @@ async def consultar_transparencia_completa(
                 lic.numero or "N/D",
                 _trunc(lic.modalidade or "N/D", 20),
                 _trunc(lic.objeto or "N/D", 34),
-                f"R$ {(lic.valor_homologado or lic.valor_estimado):,.2f}",
+                format_brl(lic.valor_homologado or lic.valor_estimado),
             ]
             for lic in rep.licitacoes.licitacoes[:limite]
         ]
@@ -1096,7 +1103,7 @@ async def consultar_transparencia_completa(
                 c.numero or "N/D",
                 _trunc(c.fornecedor or "N/D", 26),
                 _trunc(c.objeto or "N/D", 32),
-                f"R$ {c.valor:,.2f}",
+                format_brl(c.valor),
             ]
             for c in rep.contratos.contratos[:limite]
         ]
@@ -1113,7 +1120,7 @@ async def consultar_transparencia_completa(
                 _trunc(d.beneficiario, 30),
                 _trunc(d.cargo or "N/D", 22),
                 _trunc(d.destino or "N/D", 20),
-                f"R$ {d.valor:,.2f}",
+                format_brl(d.valor),
             ]
             for d in rep.diarias.diarias[:limite]
         ]
@@ -1130,7 +1137,7 @@ async def consultar_transparencia_completa(
             [
                 _trunc(o.titulo or o.objeto, 34),
                 _trunc(o.situacao or "N/D", 18),
-                f"R$ {o.valor:,.2f}" if o.valor else "N/D",
+                format_brl(o.valor) if o.valor else "N/D",
             ]
             for o in rep.obras.obras[:limite]
         ]
@@ -1145,7 +1152,7 @@ async def consultar_transparencia_completa(
                 c.numero or "N/D",
                 _trunc(c.concedente or "N/D", 24),
                 _trunc(c.descricao, 34),
-                f"R$ {c.valor:,.2f}" if c.valor else "N/D",
+                format_brl(c.valor) if c.valor else "N/D",
             ]
             for c in rep.convenios.convenios[:limite]
         ]
@@ -1192,7 +1199,7 @@ async def consultar_transparencia_completa(
 
     if rep.siconfi_rgf:
         rows = [
-            [str(it.exercicio), _trunc(it.conta, 42), it.coluna or "N/D", f"R$ {it.valor:,.2f}"]
+            [str(it.exercicio), _trunc(it.conta, 42), it.coluna or "N/D", format_brl(it.valor)]
             for it in rep.siconfi_rgf[:limite]
         ]
         sections.append(
@@ -1202,7 +1209,7 @@ async def consultar_transparencia_completa(
 
     if rep.siconfi_dca:
         rows = [
-            [str(it.exercicio), _trunc(it.conta, 42), it.coluna or "N/D", f"R$ {it.valor:,.2f}"]
+            [str(it.exercicio), _trunc(it.conta, 42), it.coluna or "N/D", format_brl(it.valor)]
             for it in rep.siconfi_dca[:limite]
         ]
         sections.append(
@@ -1296,6 +1303,7 @@ async def consultar_diarias_municipio(
         ano: Ano de referência (opcional).
         limite: Quantidade máxima de registros exibidos (padrão: 20).
         url: URL base explícita do portal municipal (opcional).
+            Apenas URLs https públicas são aceitas.
     """
     try:
         res = await client.consultar_diarias_municipio(
@@ -1329,7 +1337,7 @@ async def consultar_diarias_municipio(
                 _trunc(d.cargo or "N/D", 22),
                 _trunc(d.destino or "N/D", 20),
                 d.data or d.data_saida or "N/D",
-                f"R$ {d.valor:,.2f}",
+                format_brl(d.valor),
                 _trunc(d.motivo or "N/D", 34),
             ]
         )
@@ -1357,6 +1365,7 @@ async def consultar_obras_municipio(
         ano: Ano de exercício (opcional).
         limite: Quantidade máxima de obras exibidas (padrão: 20).
         url: URL base explícita do portal municipal (opcional).
+            Apenas URLs https públicas são aceitas.
     """
     try:
         res = await client.consultar_obras_municipio(
@@ -1388,7 +1397,7 @@ async def consultar_obras_municipio(
                 _trunc(o.situacao or "N/D", 18),
                 o.data_inicial or "N/D",
                 o.data_final or "N/D",
-                f"R$ {o.valor:,.2f}" if o.valor else "N/D",
+                format_brl(o.valor) if o.valor else "N/D",
             ]
         )
 
@@ -1415,6 +1424,7 @@ async def consultar_convenios_municipio(
         ano: Ano de referência (opcional).
         limite: Quantidade máxima de convênios exibidos (padrão: 20).
         url: URL base explícita do portal municipal (opcional).
+            Apenas URLs https públicas são aceitas.
     """
     try:
         res = await client.consultar_convenios_municipio(
@@ -1445,8 +1455,8 @@ async def consultar_convenios_municipio(
                 _trunc(c.concedente or "N/D", 22),
                 _trunc(c.convenente or "N/D", 20),
                 _trunc(c.descricao, 34),
-                f"R$ {c.valor:,.2f}" if c.valor else "N/D",
-                f"R$ {c.valor_liberado:,.2f}" if c.valor_liberado else "N/D",
+                format_brl(c.valor) if c.valor else "N/D",
+                format_brl(c.valor_liberado) if c.valor_liberado else "N/D",
             ]
         )
 
@@ -1473,6 +1483,7 @@ async def consultar_legislacao_municipio(
         ano: Ano de publicação (opcional).
         limite: Quantidade máxima de atos exibidos (padrão: 20).
         url: URL base explícita do portal municipal (opcional).
+            Apenas URLs https públicas são aceitas.
     """
     try:
         res = await client.consultar_legislacao_municipio(
@@ -1530,6 +1541,7 @@ async def consultar_concursos_municipio(
         ano: Ano do edital ou homologação (opcional).
         limite: Quantidade máxima de registros exibidos (padrão: 20).
         url: URL base explícita do portal municipal (opcional).
+            Apenas URLs https públicas são aceitas.
     """
     try:
         res = await client.consultar_concursos_municipio(
@@ -1593,6 +1605,7 @@ async def consultar_detalhe_servidor_municipio(
         ano: Ano de referência da folha (opcional).
         mes: Mês de referência (1-12) (opcional).
         url: URL base explícita do portal municipal (opcional).
+            Apenas URLs https públicas são aceitas.
     """
     try:
         det = await client.consultar_detalhe_servidor_municipio(
@@ -1620,33 +1633,33 @@ async def consultar_detalhe_servidor_municipio(
         f"- **Data de Admissão:** {det.data_admissao or 'N/D'}\n"
         f"- **Fonte:** {det.fonte}\n\n"
         f"#### 💵 Totais Financeiros\n"
-        f"- **Remuneração Bruta:** `R$ {det.salario_bruto:,.2f}`\n"
-        f"- **Total de Descontos:** `R$ {det.descontos:,.2f}`\n"
-        f"- **Remuneração Líquida:** `R$ {det.salario_liquido:,.2f}`\n"
+        f"- **Remuneração Bruta:** `{format_brl(det.salario_bruto)}`\n"
+        f"- **Total de Descontos:** `{format_brl(det.descontos)}`\n"
+        f"- **Remuneração Líquida:** `{format_brl(det.salario_liquido)}`\n"
     )
 
     if det.vencimentos:
-        rows_venc = [[_trunc(v.descricao, 48), f"R$ {v.valor:,.2f}"] for v in det.vencimentos]
+        rows_venc = [[_trunc(v.descricao, 48), format_brl(v.valor)] for v in det.vencimentos]
         sections.append(
             "#### Proventos e Vencimentos (+)\n\n"
             + markdown_table(["Rubrica / Provento", "Valor"], rows_venc)
         )
 
     if det.verbas_desconto:
-        rows_desc = [[_trunc(d.descricao, 48), f"R$ {d.valor:,.2f}"] for d in det.verbas_desconto]
+        rows_desc = [[_trunc(d.descricao, 48), format_brl(d.valor)] for d in det.verbas_desconto]
         sections.append(
             "#### Descontos e Retenções (-)\n\n"
             + markdown_table(["Rubrica / Desconto", "Valor"], rows_desc)
         )
 
     if det.ferias:
-        rows_fer = [[_trunc(f.descricao, 48), f"R$ {f.valor:,.2f}"] for f in det.ferias]
+        rows_fer = [[_trunc(f.descricao, 48), format_brl(f.valor)] for f in det.ferias]
         sections.append(
             "#### 🌴 Férias\n\n" + markdown_table(["Rubrica de Férias", "Valor"], rows_fer)
         )
 
     if det.decimo_terceiro:
-        rows_13 = [[_trunc(d.descricao, 48), f"R$ {d.valor:,.2f}"] for d in det.decimo_terceiro]
+        rows_13 = [[_trunc(d.descricao, 48), format_brl(d.valor)] for d in det.decimo_terceiro]
         sections.append(
             "#### 🎁 13º Salário\n\n" + markdown_table(["Rubrica de 13º", "Valor"], rows_13)
         )

@@ -25,8 +25,10 @@ func NewFetcher(timeout time.Duration) *Fetcher {
 	}
 	return &Fetcher{
 		client: &http.Client{
-			Transport: tr,
-			Timeout:   timeout,
+			// Transporte guardado contra SSRF (ver ssrf.go).
+			Transport:     SafeTransport(tr),
+			CheckRedirect: safeCheckRedirect,
+			Timeout:       timeout,
 		},
 	}
 }

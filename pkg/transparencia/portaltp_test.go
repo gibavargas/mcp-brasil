@@ -392,7 +392,9 @@ func TestPortalTPRejectsWithoutBrowserUA(t *testing.T) {
 
 	ctx := context.Background()
 	m := &transparencia.Municipio{CodigoIBGE: "3205002", Nome: "Serra", UF: "ES"}
-	res, err := transparencia.QueryPortalTPServidores(ctx, nil, m, transparencia.PortalQueryParams{
+	// Client injetado: o default é guardado contra SSRF e recusaria o
+	// httptest em http://127.0.0.1 (ver ssrf.go).
+	res, err := transparencia.QueryPortalTPServidores(ctx, srv.Client(), m, transparencia.PortalQueryParams{
 		BaseURL: srv.URL,
 		Ano:     2025,
 	})

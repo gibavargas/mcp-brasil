@@ -22,17 +22,15 @@ type SiconfiClient struct {
 // NewSiconfiClient cria uma nova instância de cliente SICONFI.
 func NewSiconfiClient() *SiconfiClient {
 	return &SiconfiClient{
-		httpClient: &http.Client{
-			Timeout: 15 * time.Second,
-		},
-		baseURL: siconfiBaseURL,
+		httpClient: NewSafeHTTPClient(15 * time.Second),
+		baseURL:    siconfiBaseURL,
 	}
 }
 
 // NewSiconfiClientWithBaseURL cria um cliente SICONFI com URL base customizada (útil para testes).
 func NewSiconfiClientWithBaseURL(baseURL string, httpClient *http.Client) *SiconfiClient {
 	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 15 * time.Second}
+		httpClient = NewSafeHTTPClient(15 * time.Second)
 	}
 	return &SiconfiClient{
 		httpClient: httpClient,

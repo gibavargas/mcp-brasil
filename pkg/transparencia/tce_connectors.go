@@ -53,7 +53,7 @@ type TCEClient struct {
 // NewTCEClient cria um cliente para os TCEs estaduais com API pública estruturada.
 func NewTCEClient(httpClient *http.Client) *TCEClient {
 	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 12 * time.Second}
+		httpClient = NewSafeHTTPClient(12 * time.Second)
 	}
 	return &TCEClient{
 		client:       httpClient,

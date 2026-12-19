@@ -1,7 +1,10 @@
 """Async client for Brazilian municipal and state transparency.
 
-Prioritizes the native high-speed Go binary (bin/transparencia-go) for
-sub-millisecond execution, with a robust pure-Python in-memory fallback.
+Prioritizes the native Go engine (transparencia-go, resolved by
+constants.resolve_go_binary: $MCP_BRASIL_GO_BINARY, bin/ in a dev checkout,
+or PATH) with a pure-Python in-memory fallback. The Go binary is not shipped
+in the PyPI package, so pip installs run on the fallback unless the engine
+is built and exposed separately.
 """
 
 from __future__ import annotations
@@ -48,6 +51,7 @@ from .schemas import (
     Stats,
     TransparenciaCompletaReport,
 )
+from .url_guard import validate_public_https_url
 
 logger = logging.getLogger(__name__)
 
@@ -919,7 +923,8 @@ def _build_hub_args(
     if limit > 0:
         args.extend(["--limit", str(limit)])
     if url:
-        args.extend(["--url", url.strip()])
+        # Defesa anti-SSRF na borda: só URLs https públicas chegam ao motor Go.
+        args.extend(["--url", validate_public_https_url(url)])
     if ordem_salario_desc:
         args.append("--ordem-salario-desc")
     if ordem_valor_desc:
@@ -948,8 +953,9 @@ async def descobrir_portal_municipio(
         portal_camara=dos.portal_camara,
         plataforma="nao_identificado",
         observacoes=(
-            "Binário Go não encontrado; utilize make build-go "
-            "para descoberta e conectores completos."
+            "Binário Go (transparencia-go) não encontrado; compile com "
+            "make build-go, instale-o no PATH ou defina MCP_BRASIL_GO_BINARY "
+            "para descoberta dinâmica e conectores completos."
         ),
     )
 
@@ -993,7 +999,10 @@ async def consultar_servidores_municipio(
         plataforma="fallback",
         portal_url=dos.portal_transparencia_prefeitura,
         disponivel=False,
-        mensagem="Binário Go bin/transparencia-go não encontrado.",
+        mensagem=(
+            "Binário Go (transparencia-go) não encontrado; compile com "
+            "make build-go, instale-o no PATH ou defina MCP_BRASIL_GO_BINARY."
+        ),
     )
 
 
@@ -1036,7 +1045,10 @@ async def consultar_despesas_municipio(
         plataforma="fallback",
         portal_url=dos.portal_transparencia_prefeitura,
         disponivel=False,
-        mensagem="Binário Go bin/transparencia-go não encontrado.",
+        mensagem=(
+            "Binário Go (transparencia-go) não encontrado; compile com "
+            "make build-go, instale-o no PATH ou defina MCP_BRASIL_GO_BINARY."
+        ),
     )
 
 
@@ -1075,7 +1087,10 @@ async def consultar_receitas_municipio(
         plataforma="fallback",
         portal_url=dos.portal_transparencia_prefeitura,
         disponivel=False,
-        mensagem="Binário Go bin/transparencia-go não encontrado.",
+        mensagem=(
+            "Binário Go (transparencia-go) não encontrado; compile com "
+            "make build-go, instale-o no PATH ou defina MCP_BRASIL_GO_BINARY."
+        ),
     )
 
 
@@ -1114,7 +1129,10 @@ async def consultar_licitacoes_municipio(
         plataforma="fallback",
         portal_url=dos.portal_transparencia_prefeitura,
         disponivel=False,
-        mensagem="Binário Go bin/transparencia-go não encontrado.",
+        mensagem=(
+            "Binário Go (transparencia-go) não encontrado; compile com "
+            "make build-go, instale-o no PATH ou defina MCP_BRASIL_GO_BINARY."
+        ),
     )
 
 
@@ -1153,7 +1171,10 @@ async def consultar_contratos_municipio(
         plataforma="fallback",
         portal_url=dos.portal_transparencia_prefeitura,
         disponivel=False,
-        mensagem="Binário Go bin/transparencia-go não encontrado.",
+        mensagem=(
+            "Binário Go (transparencia-go) não encontrado; compile com "
+            "make build-go, instale-o no PATH ou defina MCP_BRASIL_GO_BINARY."
+        ),
     )
 
 
@@ -1183,7 +1204,11 @@ async def consultar_transparencia_completa(
     return TransparenciaCompletaReport(
         dossier=dos,
         fontes_consultadas=["Cadastro IBGE/SICONFI (fallback Python)"],
-        limitacoes=["Binário Go bin/transparencia-go ausente para coleta ativa."],
+        limitacoes=[
+            "Binário Go (transparencia-go) ausente para coleta ativa; "
+            "compile com make build-go, instale-o no PATH ou defina "
+            "MCP_BRASIL_GO_BINARY."
+        ],
     )
 
 
@@ -1266,7 +1291,10 @@ async def consultar_diarias_municipio(
         plataforma="fallback",
         portal_url=dos.portal_transparencia_prefeitura,
         disponivel=False,
-        mensagem="Binário Go bin/transparencia-go não encontrado.",
+        mensagem=(
+            "Binário Go (transparencia-go) não encontrado; compile com "
+            "make build-go, instale-o no PATH ou defina MCP_BRASIL_GO_BINARY."
+        ),
     )
 
 
@@ -1299,7 +1327,10 @@ async def consultar_obras_municipio(
         plataforma="fallback",
         portal_url=dos.portal_transparencia_prefeitura,
         disponivel=False,
-        mensagem="Binário Go bin/transparencia-go não encontrado.",
+        mensagem=(
+            "Binário Go (transparencia-go) não encontrado; compile com "
+            "make build-go, instale-o no PATH ou defina MCP_BRASIL_GO_BINARY."
+        ),
     )
 
 
@@ -1332,7 +1363,10 @@ async def consultar_convenios_municipio(
         plataforma="fallback",
         portal_url=dos.portal_transparencia_prefeitura,
         disponivel=False,
-        mensagem="Binário Go bin/transparencia-go não encontrado.",
+        mensagem=(
+            "Binário Go (transparencia-go) não encontrado; compile com "
+            "make build-go, instale-o no PATH ou defina MCP_BRASIL_GO_BINARY."
+        ),
     )
 
 
@@ -1365,7 +1399,10 @@ async def consultar_legislacao_municipio(
         plataforma="fallback",
         portal_url=dos.portal_transparencia_prefeitura,
         disponivel=False,
-        mensagem="Binário Go bin/transparencia-go não encontrado.",
+        mensagem=(
+            "Binário Go (transparencia-go) não encontrado; compile com "
+            "make build-go, instale-o no PATH ou defina MCP_BRASIL_GO_BINARY."
+        ),
     )
 
 
@@ -1398,7 +1435,10 @@ async def consultar_concursos_municipio(
         plataforma="fallback",
         portal_url=dos.portal_transparencia_prefeitura,
         disponivel=False,
-        mensagem="Binário Go bin/transparencia-go não encontrado.",
+        mensagem=(
+            "Binário Go (transparencia-go) não encontrado; compile com "
+            "make build-go, instale-o no PATH ou defina MCP_BRASIL_GO_BINARY."
+        ),
     )
 
 
@@ -1425,7 +1465,8 @@ async def consultar_detalhe_servidor_municipio(
         if mes > 0:
             args.extend(["--mes", str(mes)])
         if url:
-            args.extend(["--url", url.strip()])
+            # Defesa anti-SSRF na borda: só URLs https públicas chegam ao motor Go.
+            args.extend(["--url", validate_public_https_url(url)])
         data = await _run_go_binary(args)
         return ServidorDetalheResult(**data)  # type: ignore[arg-type]
     except FileNotFoundError:
