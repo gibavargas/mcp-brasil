@@ -16,7 +16,12 @@ import (
 
 // DiscoverOptions configura a descoberta de portais de transparência municipais.
 type DiscoverOptions struct {
-	OverrideURL  string
+	// OverrideURL é a URL livre informada pelo usuário. Com o client
+	// guardado (default), ela precisa ser https e pública — ver a guarda
+	// anti-SSRF em ssrf.go. URLs http do catálogo interno não passam aqui.
+	OverrideURL string
+	// HTTPClient injetado com transporte próprio assume a política de rede
+	// de quem chama (ex.: testes com httptest); nil usa o client guardado.
 	HTTPClient   *http.Client
 	TCEPIBaseURL string
 	Timeout      time.Duration
@@ -183,12 +188,20 @@ func DiscoverPortal(ctx context.Context, m *Municipio, opts DiscoverOptions) *Po
 	if client == nil {
 		client = &http.Client{
 			Timeout: timeout,
-			Transport: &http.Transport{
+			// Transporte guardado contra SSRF (ver ssrf.go): só disca IPs
+			// públicos, inclusive após redirects e resolução DNS.
+			Transport: SafeTransport(&http.Transport{
 				MaxIdleConns:        50,
 				MaxIdleConnsPerHost: 10,
 				IdleConnTimeout:     15 * time.Second,
-			},
+			}),
+			CheckRedirect: safeCheckRedirect,
 		}
+	} else {
+		// Client com Transport nil usaria o http.DefaultTransport sem
+		// guarda; normaliza para o transporte guardado. Client com
+		// transporte próprio injetado é respeitado como está.
+		client = garantirClientGuardado(client, timeout)
 	}
 
 	res := &PortalDiscoveryResult{
@@ -198,6 +211,24 @@ func DiscoverPortal(ctx context.Context, m *Municipio, opts DiscoverOptions) *Po
 
 	// 1. Se URL explícita foi informada pelo usuário, testa ela diretamente primeiro.
 	if override := strings.TrimRight(strings.TrimSpace(opts.OverrideURL), "/"); override != "" {
+		// OverrideURL é entrada livre do usuário (o vetor do SSRF do review
+		// do PR #59): exige https e host público antes de qualquer
+		// requisição. A exceção são as URLs de portais conhecidas dos
+		// dados internos do catálogo (397 portais municipais ainda são
+		// http), que não passam por aqui — mas mesmo elas só são acessadas
+		// pelo transporte guardado, que exige IP público no dial.
+		// Quando quem chama injeta um client com transporte próprio
+		// (ex.: testes com httptest em 127.0.0.1), a política de rede é de
+		// quem injetou e esta validação não se aplica.
+		if clientComTransporteGuardado(client) {
+			if err := ValidatePublicURL(override, true); err != nil {
+				res.FonteDescoberta = "override"
+				res.CandidatosTestados = append(res.CandidatosTestados, override)
+				res.Observacoes = fmt.Sprintf("URL fornecida recusada sem fazer requisição: %v. Informe a URL https pública do portal de transparência.", err)
+				res.TempoMs = time.Since(start).Milliseconds()
+				return res
+			}
+		}
 		res.CandidatosTestados = append(res.CandidatosTestados, override)
 		probeCtx, cancel := context.WithTimeout(ctx, timeout*2)
 		det, ok := inspectPortalURL(probeCtx, client, override, "override")

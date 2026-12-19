@@ -12,7 +12,10 @@ import (
 
 // QueryOptions define parâmetros unificados para consulta de dados de transparência municipal.
 type QueryOptions struct {
-	UF               string
+	UF string
+	// OverrideURL é a URL livre informada pelo usuário; com o client
+	// guardado (default do Hub) precisa ser https e pública, senão é
+	// recusada sem requisição (guarda anti-SSRF, ver ssrf.go).
 	OverrideURL      string
 	NomeFiltro       string
 	Inicio           string
@@ -36,13 +39,16 @@ type Hub struct {
 
 // NewHub cria um Hub pronto para consultar todos os 5.570 municípios e 27 UFs.
 func NewHub(engine *Engine) *Hub {
+	// Client default guardado contra SSRF (ver ssrf.go): só disca IPs
+	// públicos, inclusive após redirects e resolução DNS.
 	hc := &http.Client{
 		Timeout: 12 * time.Second,
-		Transport: &http.Transport{
+		Transport: SafeTransport(&http.Transport{
 			MaxIdleConns:        100,
 			MaxIdleConnsPerHost: 20,
 			IdleConnTimeout:     30 * time.Second,
-		},
+		}),
+		CheckRedirect: safeCheckRedirect,
 	}
 	return &Hub{
 		Engine:     engine,

@@ -610,7 +610,16 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 
 	hub := transparencia.NewHub(engine)
 
-	parseHTTPOpts := func(r *http.Request) (string, transparencia.QueryOptions) {
+	// parseHTTPOpts valida o parâmetro ?url= (entrada livre do usuário)
+	// antes de qualquer requisição: precisa ser https e pública, senão é
+	// SSRF contra a rede onde o servidor roda (ver pkg/transparencia/ssrf.go).
+	// URLs http de portais conhecidos vêm dos dados internos, não daqui.
+	parseHTTPOpts := func(r *http.Request) (string, transparencia.QueryOptions, error) {
+		if override := strings.TrimSpace(r.URL.Query().Get("url")); override != "" {
+			if err := transparencia.ValidatePublicURL(override, true); err != nil {
+				return "", transparencia.QueryOptions{}, err
+			}
+		}
 		q := r.URL.Query().Get("q")
 		if q == "" {
 			q = r.URL.Query().Get("municipio")
@@ -632,12 +641,16 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 			Limit:            lim,
 			OrdemSalarioDesc: parseBool(r.URL.Query().Get("ordem_salario_desc")),
 			OrdemValorDesc:   parseBool(r.URL.Query().Get("ordem_valor_desc")),
-		}
+		}, nil
 	}
 
 	mux.HandleFunc("/api/discover", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		q, opts := parseHTTPOpts(r)
+		q, opts, err := parseHTTPOpts(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
 		res, err := hub.DiscoverMunicipioPortal(ctx, q, opts)
@@ -650,7 +663,11 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 
 	mux.HandleFunc("/api/servidores", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		q, opts := parseHTTPOpts(r)
+		q, opts, err := parseHTTPOpts(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
 		res, err := hub.QueryServidores(ctx, q, opts)
@@ -663,7 +680,11 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 
 	mux.HandleFunc("/api/despesas", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		q, opts := parseHTTPOpts(r)
+		q, opts, err := parseHTTPOpts(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
 		res, err := hub.QueryDespesas(ctx, q, opts)
@@ -676,7 +697,11 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 
 	mux.HandleFunc("/api/receitas", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		q, opts := parseHTTPOpts(r)
+		q, opts, err := parseHTTPOpts(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
 		res, err := hub.QueryReceitas(ctx, q, opts)
@@ -689,7 +714,11 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 
 	mux.HandleFunc("/api/licitacoes", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		q, opts := parseHTTPOpts(r)
+		q, opts, err := parseHTTPOpts(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
 		res, err := hub.QueryLicitacoes(ctx, q, opts)
@@ -702,7 +731,11 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 
 	mux.HandleFunc("/api/contratos", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		q, opts := parseHTTPOpts(r)
+		q, opts, err := parseHTTPOpts(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
 		res, err := hub.QueryContratos(ctx, q, opts)
@@ -721,7 +754,11 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 
 	mux.HandleFunc("/api/diarias", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		q, opts := parseHTTPOpts(r)
+		q, opts, err := parseHTTPOpts(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
 		res, err := hub.QueryDiarias(ctx, q, opts)
@@ -734,7 +771,11 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 
 	mux.HandleFunc("/api/obras", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		q, opts := parseHTTPOpts(r)
+		q, opts, err := parseHTTPOpts(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
 		res, err := hub.QueryObras(ctx, q, opts)
@@ -747,7 +788,11 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 
 	mux.HandleFunc("/api/convenios", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		q, opts := parseHTTPOpts(r)
+		q, opts, err := parseHTTPOpts(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
 		res, err := hub.QueryConvenios(ctx, q, opts)
@@ -760,7 +805,11 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 
 	mux.HandleFunc("/api/legislacao", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		q, opts := parseHTTPOpts(r)
+		q, opts, err := parseHTTPOpts(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
 		res, err := hub.QueryLegislacao(ctx, q, opts)
@@ -773,7 +822,11 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 
 	mux.HandleFunc("/api/concursos", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		q, opts := parseHTTPOpts(r)
+		q, opts, err := parseHTTPOpts(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
 		res, err := hub.QueryConcursos(ctx, q, opts)
@@ -786,7 +839,11 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 
 	mux.HandleFunc("/api/servidor-detalhe", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		q, opts := parseHTTPOpts(r)
+		q, opts, err := parseHTTPOpts(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		mat := r.URL.Query().Get("matricula")
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
@@ -800,7 +857,11 @@ func cmdServe(engine *transparencia.Engine, args []string) {
 
 	mux.HandleFunc("/api/transparencia", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		q, opts := parseHTTPOpts(r)
+		q, opts, err := parseHTTPOpts(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 35*time.Second)
 		defer cancel()
 		res, err := hub.QueryTransparenciaCompleta(ctx, q, opts)
@@ -999,6 +1060,20 @@ func printJSON(v any) {
 	_ = enc.Encode(v)
 }
 
+// validarFlagURL recusa a flag --url inválida/interna antes de qualquer
+// requisição: é entrada livre do usuário e precisa ser https e pública,
+// senão vira SSRF contra a rede local (ver pkg/transparencia/ssrf.go).
+// URLs http de portais conhecidos vêm dos dados internos, não da flag.
+func validarFlagURL(override string) {
+	if strings.TrimSpace(override) == "" {
+		return
+	}
+	if err := transparencia.ValidatePublicURL(override, true); err != nil {
+		fmt.Fprintf(os.Stderr, "Erro: --url recusada: %v\n", err)
+		os.Exit(1)
+	}
+}
+
 func parseHubCommandFlags(name string, args []string) (string, transparencia.QueryOptions, bool) {
 	fs := flag.NewFlagSet(name, flag.ExitOnError)
 	uf := fs.String("uf", "", "Sigla da UF")
@@ -1019,6 +1094,7 @@ func parseHubCommandFlags(name string, args []string) (string, transparencia.Que
 		fmt.Fprintf(os.Stderr, "Erro: especifique o nome ou código IBGE do município para '%s'\n", name)
 		os.Exit(1)
 	}
+	validarFlagURL(*overrideURL)
 	return target, transparencia.QueryOptions{
 		UF:               *uf,
 		OverrideURL:      *overrideURL,
@@ -1398,6 +1474,7 @@ func cmdServidorDetalhe(engine *transparencia.Engine, args []string) {
 		fmt.Fprintln(os.Stderr, "Erro: especifique o município e --matricula <mat>")
 		os.Exit(1)
 	}
+	validarFlagURL(*overrideURL)
 	hub := transparencia.NewHub(engine)
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
@@ -1576,4 +1653,3 @@ func cmdHarvest(engine *transparencia.Engine, args []string) {
 	fmt.Printf("Harvest concluído: %d/%d municípios processados (%d pulados por resume, %d com dados, %d com erros) em %dms -> %s\n",
 		summary.Processed, summary.TotalTargets, summary.SkippedResume, summary.WithData, summary.WithErrors, summary.DurationMs, summary.OutPath)
 }
-

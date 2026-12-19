@@ -525,7 +525,9 @@ func TestSonnerXSRFFallbackAndAggregateDashboard(t *testing.T) {
 	m := &transparencia.Municipio{CodigoIBGE: "3170206", Nome: "Uberlândia", UF: "MG"}
 	ctx := context.Background()
 
-	despRes, err := transparencia.QuerySonnerDespesas(ctx, nil, m, transparencia.PortalQueryParams{
+	// Client injetado: o default é guardado contra SSRF e recusaria o
+	// httptest em http://127.0.0.1 (ver ssrf.go).
+	despRes, err := transparencia.QuerySonnerDespesas(ctx, srv.Client(), m, transparencia.PortalQueryParams{
 		BaseURL: srv.URL,
 		Ano:     2025,
 	})
@@ -536,7 +538,7 @@ func TestSonnerXSRFFallbackAndAggregateDashboard(t *testing.T) {
 		t.Errorf("Despesas agregado inesperado: %+v", despRes)
 	}
 
-	recRes, err := transparencia.QuerySonnerReceitas(ctx, nil, m, transparencia.PortalQueryParams{
+	recRes, err := transparencia.QuerySonnerReceitas(ctx, srv.Client(), m, transparencia.PortalQueryParams{
 		BaseURL: srv.URL,
 		Ano:     2025,
 	})

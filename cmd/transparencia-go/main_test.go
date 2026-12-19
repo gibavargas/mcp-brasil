@@ -4,13 +4,17 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 var binPath string
@@ -49,6 +53,22 @@ func runCLI(t *testing.T, args ...string) []byte {
 		t.Fatalf("Comando falhou: %v\nStderr: %s", err, stderr.String())
 	}
 	return stdout.Bytes()
+}
+
+// runCLIRecusada executa a CLI esperando recusa da guarda anti-SSRF
+// (exit != 0 e "recusada" no stderr), sem nenhuma requisição ao destino.
+func runCLIRecusada(t *testing.T, args ...string) {
+	t.Helper()
+	cmd := exec.Command(binPath, args...)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err == nil {
+		t.Fatalf("Comando deveria ser recusado, mas passou: %v\nStdout: %s", args, stdout.String())
+	}
+	if !strings.Contains(stderr.String(), "recusada") {
+		t.Fatalf("Stderr deveria explicar a recusa SSRF: %q", stderr.String())
+	}
 }
 
 func TestCLIListUFs(t *testing.T) {
@@ -142,96 +162,77 @@ func TestCLICNPJ(t *testing.T) {
 	}
 }
 
-func TestCLIDiscoverAndServidoresMock(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		switch r.URL.Path {
-		case "/publico/versao":
-			_, _ = w.Write([]byte(`"v26.10.30"`))
-		case "/publico/buscarEntidades":
-			_, _ = w.Write([]byte(`[{"codAdministracao":2,"desAdministracao":"PREFEITURA"}]`))
-		case "/publico/servidor":
-			_, _ = w.Write([]byte(`{"content":[{"nomServidor":"TESTE CLI","numcpf":"12345678901","nomCargo":"TECNICO","vlrSalarioBruto":3200,"vlrSalarioLiquido":2700}],"totalElements":1}`))
-		default:
-			http.NotFound(w, r)
-		}
+func TestCLIUrlLocalRecusadaSSRF(t *testing.T) {
+	// Antes este teste era e2e (discover+servidores) contra um mock via
+	// --url http://127.0.0.1. A guarda anti-SSRF recusa --url local ou
+	// http antes de qualquer requisição (ver pkg/transparencia/ssrf.go),
+	// então o mock não é mais alcançável pela CLI; a lógica de
+	// descoberta/consulta segue coberta em pkg/transparencia com client
+	// injetado. Aqui fica a regressão da recusa.
+	var hits atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte(`{}`))
 	}))
 	defer srv.Close()
 
-	discOut := runCLI(t, "discover", "Serra da Saudade", "--uf", "MG", "--url", srv.URL, "--json")
-	var disc map[string]any
-	if err := json.Unmarshal(discOut, &disc); err != nil {
-		t.Fatalf("JSON inválido em discover: %v", err)
-	}
-	if disc["plataforma"] != "quasar_publico" {
-		t.Errorf("Esperava plataforma quasar_publico, obteve %v", disc["plataforma"])
-	}
+	runCLIRecusada(t, "discover", "Serra da Saudade", "--uf", "MG", "--url", srv.URL, "--json")
+	runCLIRecusada(t, "servidores", "Serra da Saudade", "--uf", "MG", "--url", srv.URL, "--limit", "5", "--json")
+	runCLIRecusada(t, "discover", "Serra da Saudade", "--uf", "MG", "--url", "https://127.0.0.1/", "--json")
+	runCLIRecusada(t, "discover", "Serra da Saudade", "--uf", "MG", "--url", "http://transparencia.exemplo.gov.br/", "--json")
+	runCLIRecusada(t, "discover", "Serra da Saudade", "--uf", "MG", "--url", "https://169.254.169.254/latest/meta-data/", "--json")
 
-	servOut := runCLI(t, "servidores", "Serra da Saudade", "--uf", "MG", "--url", srv.URL, "--limit", "5", "--json")
-	var serv map[string]any
-	if err := json.Unmarshal(servOut, &serv); err != nil {
-		t.Fatalf("JSON inválido em servidores: %v", err)
-	}
-	lista, ok := serv["servidores"].([]any)
-	if !ok || len(lista) != 1 {
-		t.Fatalf("Esperava 1 servidor, obteve %v", serv["servidores"])
-	}
-	first := lista[0].(map[string]any)
-	if first["nome"] != "TESTE CLI" || first["cpf_parcial"] != "***.456.789-**" {
-		t.Errorf("Servidor CLI inesperado: %v", first)
+	if hits.Load() != 0 {
+		t.Errorf("mock local recebeu %d requisições; a recusa deveria ser antes de conectar", hits.Load())
 	}
 }
 
-func TestCLIOrdemSalarioAndValorDescMock(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		switch r.URL.Path {
-		case "/publico/versao":
-			_, _ = w.Write([]byte(`"v26.10.30"`))
-		case "/publico/buscarEntidades":
-			_, _ = w.Write([]byte(`[{"codAdministracao":2,"desAdministracao":"PREFEITURA"}]`))
-		case "/publico/servidor":
-			_ = json.NewEncoder(w).Encode(map[string]any{
-				"totalElements": 3,
-				"content": []map[string]any{
-					{"nomServidor": "MENOR CLI", "numMatricula": "1", "nomCargo": "AUX", "vlrSalarioBruto": 2000.0, "vlrSalarioLiquido": 1700.0},
-					{"nomServidor": "MAIOR CLI", "numMatricula": "2", "nomCargo": "PREFEITO", "vlrSalarioBruto": 30000.0, "vlrSalarioLiquido": 22000.0},
-					{"nomServidor": "MEDIO CLI", "numMatricula": "3", "nomCargo": "MEDICO", "vlrSalarioBruto": 15000.0, "vlrSalarioLiquido": 11000.0},
-				},
-			})
-		case "/publico/despesaDetalhada":
-			_ = json.NewEncoder(w).Encode(map[string]any{
-				"totalElements": 3,
-				"content": []map[string]any{
-					{"numEmpenho": "10", "nomFornecedor": "BARATO", "vlrEmpenhado": 500.0, "vlrPago": 500.0},
-					{"numEmpenho": "20", "nomFornecedor": "CARO", "vlrEmpenhado": 90000.0, "vlrPago": 90000.0},
-					{"numEmpenho": "30", "nomFornecedor": "MEDIO", "vlrEmpenhado": 12000.0, "vlrPago": 12000.0},
-				},
-			})
-		default:
-			http.NotFound(w, r)
+func TestCLIServeUrlLocalRecusadaSSRF(t *testing.T) {
+	// Antes este teste exercitava o ranking (--ordem-salario-desc /
+	// --ordem-valor-desc) contra um mock via --url http://127.0.0.1, que a
+	// guarda anti-SSRF agora recusa; o ranking segue coberto em
+	// pkg/transparencia (ranking_pagination_test.go). Aqui fica a recusa
+	// do parâmetro ?url= no servidor HTTP embutido.
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	porta := ln.Addr().(*net.TCPAddr).Port
+	_ = ln.Close()
+
+	cmd := exec.Command(binPath, "serve", "--port", fmt.Sprint(porta))
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = cmd.Process.Kill() }()
+
+	base := fmt.Sprintf("http://127.0.0.1:%d", porta)
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		resp, err := http.Get(base + "/health")
+		if err == nil && resp.StatusCode == http.StatusOK {
+			resp.Body.Close()
+			break
 		}
-	}))
-	defer srv.Close()
-
-	servOut := runCLI(t, "servidores", "Serra da Saudade", "--uf", "MG", "--url", srv.URL, "--limit", "2", "--ordem-salario-desc", "--json")
-	var serv map[string]any
-	if err := json.Unmarshal(servOut, &serv); err != nil {
-		t.Fatalf("JSON inválido em servidores --ordem-salario-desc: %v", err)
-	}
-	lista := serv["servidores"].([]any)
-	if len(lista) != 2 || lista[0].(map[string]any)["nome"] != "MAIOR CLI" || lista[1].(map[string]any)["nome"] != "MEDIO CLI" {
-		t.Fatalf("ranking CLI --ordem-salario-desc inesperado: %v", lista)
+		if time.Now().After(deadline) {
+			t.Fatal("servidor não subiu")
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
 
-	despOut := runCLI(t, "despesas", "Serra da Saudade", "--uf", "MG", "--url", srv.URL, "--limit", "2", "--ordem-valor-desc", "--json")
-	var desp map[string]any
-	if err := json.Unmarshal(despOut, &desp); err != nil {
-		t.Fatalf("JSON inválido em despesas --ordem-valor-desc: %v", err)
-	}
-	dLista := desp["despesas"].([]any)
-	if len(dLista) != 2 || dLista[0].(map[string]any)["fornecedor"] != "CARO" || dLista[1].(map[string]any)["fornecedor"] != "MEDIO" {
-		t.Fatalf("ranking CLI --ordem-valor-desc inesperado: %v", dLista)
+	for _, alvo := range []string{
+		"/api/discover?q=Serra+da+Saudade&uf=MG&url=http://127.0.0.1:8080/",
+		"/api/servidores?q=Serra+da+Saudade&uf=MG&url=https://169.254.169.254/latest/meta-data/",
+		"/api/despesas?q=Serra+da+Saudade&uf=MG&url=http://transparencia.exemplo.gov.br/",
+	} {
+		resp, err := http.Get(base + alvo)
+		if err != nil {
+			t.Fatalf("GET %s: %v", alvo, err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Errorf("GET %s: status %d, esperava 400 (recusa SSRF)", alvo, resp.StatusCode)
+		}
 	}
 }
 
@@ -255,90 +256,26 @@ func TestCLIMegasoftList(t *testing.T) {
 	}
 }
 
-func TestCLIMegasoftModulesMock(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		switch r.URL.Path {
-		case "/api/configuracao/carregamento-inicial":
-			_, _ = w.Write([]byte(`{
-				"tokenPortal": "mock-cli-token",
-				"entidades": [{"id": 1, "nome": "Prefeitura", "tipoEntidade": "PREFEITURA"}],
-				"anos": [2025]
-			}`))
-		case "/api/orgaos-e-servidores/diaria/paginado":
-			_, _ = w.Write([]byte(`{"total": 1, "registros": [{"nomeDoFuncionario": "BENEFICIARIO CLI", "valorDaDiaria": 250.0}]}`))
-		case "/api/contratos-convenios-e-licitacoes/obra/paginado":
-			_, _ = w.Write([]byte(`{"total": 1, "registros": [{"titulo": "ASFALTO CLI", "valor": 50000.0}]}`))
-		case "/api/contratos-convenios-e-licitacoes/convenio/paginado":
-			_, _ = w.Write([]byte(`{"total": 1, "registros": [{"numeroDoConvenio": "CV-99", "descricao": "CONVENIO CLI", "valor": 30000.0}]}`))
-		case "/api/legislacao-e-publicacoes/legislacao-municipal/paginado":
-			_, _ = w.Write([]byte(`{"total": 1, "registros": [{"numeroDoDocumento": "999", "ano": 2025, "descricao": "LEI CLI"}]}`))
-		case "/api/orgaos-e-servidores/lista-de-aprovados-em-concursos-e-processos-seletivos/paginado":
-			_, _ = w.Write([]byte(`{"total": 1, "registros": [{"nomeDaPessoa": "CANDIDATO CLI", "nomeDoCargo": "MEDICO"}]}`))
-		case "/api/orgaos-e-servidores/servidor/detalhe":
-			_, _ = w.Write([]byte(`{
-				"matricula": "M100",
-				"nome": "SERVIDOR DETALHE CLI",
-				"cpf": "12345678901",
-				"cargo": "ENGENHEIRO",
-				"somatorioMovimentoVencimentos": {
-					"somatorioProventos": 8000.0,
-					"somatorioDescontos": 1500.0,
-					"totalLiquido": 6500.0
-				},
-				"movimentoVencimentos": {
-					"total": 1,
-					"registros": [{"nome": "BASE", "proventos": 8000.0, "descontos": 0.0}]
-				}
-			}`))
-		default:
-			http.NotFound(w, r)
-		}
+func TestCLIModulosUrlLocalRecusadaSSRF(t *testing.T) {
+	// Antes este teste exercitava os módulos Megasoft (diárias, obras,
+	// convênios, legislação, concursos, servidor-detalhe) contra um mock
+	// via --url http://127.0.0.1, que a guarda anti-SSRF agora recusa; os
+	// módulos seguem cobertos em pkg/transparencia com client injetado.
+	// Aqui fica a recusa nos comandos de módulo e na flag --url própria
+	// do servidor-detalhe.
+	var hits atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte(`{}`))
 	}))
 	defer srv.Close()
 
-	// 1. Diárias
-	diarOut := runCLI(t, "diarias", "Tacuru", "--uf", "MS", "--url", srv.URL, "--json")
-	var diar map[string]any
-	if err := json.Unmarshal(diarOut, &diar); err != nil || int(diar["total_registros"].(float64)) != 1 {
-		t.Fatalf("CLI diarias falhou: %v, out=%s", err, diarOut)
+	for _, comando := range []string{"diarias", "obras", "convenios", "legislacao", "concursos"} {
+		runCLIRecusada(t, comando, "Tacuru", "--uf", "MS", "--url", srv.URL, "--json")
 	}
+	runCLIRecusada(t, "servidor-detalhe", "Tacuru", "--matricula", "M100", "--uf", "MS", "--url", srv.URL, "--json")
 
-	// 2. Obras
-	obrOut := runCLI(t, "obras", "Tacuru", "--uf", "MS", "--url", srv.URL, "--json")
-	var obr map[string]any
-	if err := json.Unmarshal(obrOut, &obr); err != nil || int(obr["total_registros"].(float64)) != 1 {
-		t.Fatalf("CLI obras falhou: %v, out=%s", err, obrOut)
-	}
-
-	// 3. Convênios
-	convOut := runCLI(t, "convenios", "Tacuru", "--uf", "MS", "--url", srv.URL, "--json")
-	var conv map[string]any
-	if err := json.Unmarshal(convOut, &conv); err != nil || int(conv["total_registros"].(float64)) != 1 {
-		t.Fatalf("CLI convenios falhou: %v, out=%s", err, convOut)
-	}
-
-	// 4. Legislação
-	legOut := runCLI(t, "legislacao", "Tacuru", "--uf", "MS", "--url", srv.URL, "--json")
-	var leg map[string]any
-	if err := json.Unmarshal(legOut, &leg); err != nil || int(leg["total_registros"].(float64)) != 1 {
-		t.Fatalf("CLI legislacao falhou: %v, out=%s", err, legOut)
-	}
-
-	// 5. Concursos
-	concOut := runCLI(t, "concursos", "Tacuru", "--uf", "MS", "--url", srv.URL, "--json")
-	var conc map[string]any
-	if err := json.Unmarshal(concOut, &conc); err != nil || int(conc["total_registros"].(float64)) != 1 {
-		t.Fatalf("CLI concursos falhou: %v, out=%s", err, concOut)
-	}
-
-	// 6. Servidor Detalhe
-	detOut := runCLI(t, "servidor-detalhe", "Tacuru", "--matricula", "M100", "--uf", "MS", "--url", srv.URL, "--json")
-	var det map[string]any
-	if err := json.Unmarshal(detOut, &det); err != nil || det["nome"] != "SERVIDOR DETALHE CLI" {
-		t.Fatalf("CLI servidor-detalhe falhou: %v, out=%s", err, detOut)
-	}
-	if det["cpf_parcial"] != "***.456.789-**" {
-		t.Errorf("CPF parcial no detalhe CLI incorreto: %v", det["cpf_parcial"])
+	if hits.Load() != 0 {
+		t.Errorf("mock local recebeu %d requisições; a recusa deveria ser antes de conectar", hits.Load())
 	}
 }

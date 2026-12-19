@@ -91,7 +91,7 @@ func equiplanoHTTPClient(client *http.Client) *http.Client {
 	if client != nil {
 		return client
 	}
-	return &http.Client{Timeout: 12 * time.Second}
+	return NewSafeHTTPClient(12 * time.Second)
 }
 
 func doEquiplanoGet(ctx context.Context, client *http.Client, targetURL string, headers map[string]string) ([]byte, int, error) {

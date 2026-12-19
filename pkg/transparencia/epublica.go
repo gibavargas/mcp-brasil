@@ -44,7 +44,7 @@ func portalConnectorHTTPClient(client *http.Client) *http.Client {
 	if client != nil {
 		return client
 	}
-	return &http.Client{Timeout: 8 * time.Second}
+	return NewSafeHTTPClient(8 * time.Second)
 }
 
 func epublicaCandidateAliases(m *Municipio) []string {

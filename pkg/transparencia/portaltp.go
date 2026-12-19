@@ -28,7 +28,7 @@ func ensureHTTPClient(client *http.Client) *http.Client {
 	if client != nil {
 		return client
 	}
-	return &http.Client{Timeout: 10 * time.Second}
+	return NewSafeHTTPClient(10 * time.Second)
 }
 
 func normalizePortalTPBase(baseURL string) string {

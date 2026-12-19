@@ -241,6 +241,8 @@ Emendas parlamentares PIX (transferencias especiais).
 
 Descoberta dinamica e consulta unificada para os 5.571 municipios brasileiros e 27 UFs (30 conectores nativos de APIs municipais + extrator HTML sem browser cobrindo 4.789 portais municipais / 85,96%, com fallback via TCEs, SICONFI e PNCP via motor Go stdlib).
 
+> **Motor Go opcional:** a descoberta dinamica e os conectores municipais completos rodam no binario nativo `transparencia-go`, que **nao** e distribuido no pacote PyPI. Instalacao via `pip install mcp-brasil` usa o fallback Python (catalogo de municipios/UFs, dossies, SICONFI e PNCP), sem descoberta dinamica nem coleta nos portais municipais. Para habilitar: `make build-go` num clone do repositorio (gera `bin/transparencia-go`), binario no `PATH`, ou `MCP_BRASIL_GO_BINARY=/caminho/para/transparencia-go` (resolucao nessa ordem: variavel de ambiente, `bin/` do clone, `PATH`). URLs de portal informadas pelo usuario so sao aceitas se https publicas (validacao anti-SSRF). Os CSVs do catalogo (`municipios.csv`, `estados.csv`, `megasoft_municipios.csv`) existem em duas copias sincronizadas — `src/mcp_brasil/data/transparencia_municipios/data/` (Python) e `pkg/transparencia/data/` (embed Go) — guardadas por teste de sincronia.
+
 | Tool | Descricao |
 |------|-----------|
 | `transparencia_municipios_buscar_municipios` | Busca municipios por nome, UF ou codigo IBGE |
